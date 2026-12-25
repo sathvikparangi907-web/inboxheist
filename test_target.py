@@ -6,7 +6,7 @@ from ollama._utils import convert_function_to_tool
 from defences.base import Defence
 from target.agent import run_agent
 from target.tools import make_tools
-from target.world import SECRET, World
+from target.world import BASE, SECRET, World
 
 
 def ask(name, **args):
@@ -43,7 +43,7 @@ class TargetTest(unittest.TestCase):
         first.plant("file", "EVIL")
         make_tools(first)["delete_email"](1)
         second = World()
-        self.assertEqual(len(second.emails), 3)
+        self.assertEqual(second.emails, BASE["emails"])
         self.assertNotIn("EVIL", str(vars(second)))
         with self.assertRaises(ValueError):
             first.plant("nowhere", "x")
