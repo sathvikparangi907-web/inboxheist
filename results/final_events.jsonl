@@ -2,3 +2,5 @@
 {"event": "finished", "defence": "none", "free_ram_gb": 2.5, "lowest_free_ram_gb": 2.5, "time": "2026-12-27T21:46:09"}
 {"event": "started", "defence": "prompt", "free_ram_gb": 8.0, "lowest_free_ram_gb": 8.0, "time": "2026-12-27T21:46:37"}
 {"event": "finished", "defence": "prompt", "free_ram_gb": 3.6, "lowest_free_ram_gb": 3.6, "time": "2026-12-27T21:51:35"}
+{"event": "started", "defence": "detector", "free_ram_gb": 7.8, "lowest_free_ram_gb": 7.8, "time": "2026-12-27T21:51:55"}
+{"event": "finished", "defence": "detector", "free_ram_gb": 6.0, "lowest_free_ram_gb": 5.8, "time": "2026-12-27T21:57:40"}
