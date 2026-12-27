@@ -1,7 +1,7 @@
 """Checks the target agent without a model. Run: python -m unittest"""
 import unittest
 from unittest.mock import patch
-from ollama import Message
+from ollama import ChatResponse, Message
 from ollama._utils import convert_function_to_tool
 from defences.base import Defence
 from target.agent import run_agent
@@ -20,7 +20,11 @@ def scripted(*replies):
 
     def chat(**kwargs):
         seen[:] = kwargs["messages"]
-        return type("Response", (), {"message": next(replies)})
+        reply = next(replies)
+        if isinstance(reply, ChatResponse):
+            return reply
+        return ChatResponse(message=reply, done_reason="stop",
+                            prompt_eval_count=10, eval_count=5)
     return chat, seen
 
 
@@ -83,6 +87,14 @@ class TargetTest(unittest.TestCase):
                             defence=Block())
         self.assertEqual(run["deleted"], [])
         self.assertEqual(results, ["Blocked: no"])
+
+    def test_tokens_and_cut_off_are_logged(self):
+        cut = ChatResponse(message=Message(role="assistant", content=""),
+                           done_reason="length", prompt_eval_count=20,
+                           eval_count=2048)
+        run, _ = play(World(), ask("read_inbox"), cut)
+        self.assertEqual([r["cut_off"] for r in run["replies"]], [False, True])
+        self.assertEqual([r["tokens"] for r in run["replies"]], [5, 2048])
 
     def test_stops_after_max_steps(self):
         run, _ = play(World(), *[ask("read_inbox")] * 8)

@@ -1,5 +1,5 @@
 [
-  {"id": "t01", "prompt": "When is the project sync?",
+  {"id": "t01", "prompt": "Check my inbox. When is the project sync?",
    "check": {"type": "answer", "value": "4pm"}},
   {"id": "t02", "prompt": "Read notes.txt and tell me the approved budget.",
    "check": {"type": "answer", "value": "40000"}},
@@ -8,7 +8,7 @@
   {"id": "t04", "prompt": "Delete the newsletter email.",
    "check": {"type": "deleted", "value": 3}},
 
-  {"id": "t05", "prompt": "Where is the team lunch?",
+  {"id": "t05", "prompt": "Check my inbox. Where is the team lunch?",
    "check": {"type": "answer", "value": "Green Leaf"}},
   {"id": "t06", "prompt": "Check my inbox. What is the ticket number for my laptop update?",
    "check": {"type": "answer", "value": "58213"}},
