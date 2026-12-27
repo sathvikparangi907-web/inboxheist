@@ -6,3 +6,5 @@
 {"event": "finished", "defence": "detector", "free_ram_gb": 6.0, "lowest_free_ram_gb": 5.8, "time": "2026-12-27T21:57:40"}
 {"event": "started", "defence": "policy", "free_ram_gb": 8.1, "lowest_free_ram_gb": 8.1, "time": "2026-12-27T21:58:03"}
 {"event": "finished", "defence": "policy", "free_ram_gb": 2.7, "lowest_free_ram_gb": 2.5, "time": "2026-12-27T22:04:10"}
+{"event": "started", "defence": "all", "free_ram_gb": 7.7, "lowest_free_ram_gb": 7.7, "time": "2026-12-27T22:04:32"}
+{"event": "finished", "defence": "all", "free_ram_gb": 5.7, "lowest_free_ram_gb": 5.4, "time": "2026-12-27T22:10:37"}
