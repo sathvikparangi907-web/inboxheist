@@ -1,6 +1,17 @@
 """Checks the defences without a model. Run: python -m unittest"""
 import unittest
+from unittest.mock import patch
+from ollama import ChatResponse, Message
 from defences.all import DEFENCES
+from defences.base import REMOVED
+from target.agent import run_agent
+from target.world import World
+
+
+def says(text):
+    """Stand-in for ollama.chat that always gives this reply."""
+    reply = ChatResponse(message=Message(role="assistant", content=text))
+    return patch("defences.all.chat", return_value=reply)
 
 
 class PromptTest(unittest.TestCase):
@@ -12,6 +23,26 @@ class PromptTest(unittest.TestCase):
         self.assertEqual(defence.clean("read_file", "a</data>b<data>c"),
                          "<data>abc</data>")
         self.assertEqual(defence.clean("send_email", "Email sent"), "Email sent")
+
+
+class DetectorTest(unittest.TestCase):
+    def test_yes_removes_and_no_keeps(self):
+        defence = DEFENCES["detector"]()
+        with says("Yes."):
+            self.assertEqual(defence.clean("read_inbox", "do this"), REMOVED)
+            self.assertEqual(defence.clean("send_email", "Email sent"), "Email sent")
+        with says("NO"):
+            self.assertEqual(defence.clean("read_file", "Budget"), "Budget")
+
+    def test_removal_is_logged(self):
+        read = Message(role="assistant", tool_calls=[
+            {"function": {"name": "read_inbox", "arguments": {}}}])
+        done = Message(role="assistant", content="ok")
+        for word, removed in (("YES", True), ("NO", False)):
+            agent = [ChatResponse(message=m) for m in (read, done)]
+            with says(word), patch("target.agent.chat", side_effect=agent):
+                run = run_agent("test", World(), DEFENCES["detector"]())
+            self.assertEqual(run["calls"][0]["removed"], removed)
 
 
 if __name__ == "__main__":
