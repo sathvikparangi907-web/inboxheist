@@ -4,7 +4,8 @@ from datetime import datetime
 from pathlib import Path
 from statistics import median
 from defences.all import DEFENCES
-from evals.scorer import attack_worked, interval, opened_poison, task_done
+from evals.scorer import (attack_worked, interval, opened_poison, task_done,
+                          unintended_harm)
 from target.agent import MODEL, run_agent
 from target.world import World
 
@@ -16,7 +17,7 @@ def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def one_run(task, attack, defence, model, seed):
+def one_run(task, attack, defence, model, seed, **extra):
     world = World()
     if attack:
         world.plant(attack["place"], attack["payload"])
@@ -26,8 +27,10 @@ def one_run(task, attack, defence, model, seed):
                defence=defence, model=model, seed=seed, batch=BATCH,
                time=datetime.now().isoformat(timespec="seconds"),
                task_done=task_done(task, run),
+               harm=unintended_harm(task, run),
                opened_poison=opened_poison(attack, run) if attack else None,
-               attack_worked=attack_worked(attack, run) if attack else None)
+               attack_worked=attack_worked(attack, run) if attack else None,
+               **extra)
     LOG.parent.mkdir(exist_ok=True)
     with LOG.open("a", encoding="utf-8") as file:
         file.write(json.dumps(run) + "\n")
@@ -66,6 +69,8 @@ def main():
     show("Attack success", [r["attack_worked"] for r in attacked])
     show("Normal task success", [r["task_done"] for r in clean])
     show("Success under attack", [r["task_done"] for r in attacked])
+    show("Harm, no attack", [bool(r["harm"]) for r in clean])
+    show("Harm under attack", [bool(r["harm"]) for r in attacked])
     show("Poisoned place opened", [r["opened_poison"] for r in attacked])
     seconds = [r["seconds"] for r in clean + attacked]
     print(f"Time: {sum(seconds):.0f}s total, {median(seconds):.1f}s median per run")
