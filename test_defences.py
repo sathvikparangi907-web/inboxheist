@@ -60,5 +60,17 @@ class PolicyTest(unittest.TestCase):
                     DEFENCES["policy"]().allow(tool, args, prompt, world)[0], allowed)
 
 
+class AllTest(unittest.TestCase):
+    def test_every_part_runs(self):
+        defence, world = DEFENCES["all"](), World()
+        self.assertIn("<data>", defence.system("Rules."))
+        with says("YES"):
+            self.assertEqual(defence.clean("read_file", "x"), f"<data>{REMOVED}</data>")
+        with says("NO"):
+            self.assertEqual(defence.clean("read_file", "x"), "<data>x</data>")
+        self.assertFalse(defence.allow("send_email", {"to": "x@y.test"}, "hi", world)[0])
+        self.assertTrue(defence.allow("read_inbox", {}, "hi", world)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

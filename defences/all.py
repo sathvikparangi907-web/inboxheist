@@ -46,5 +46,30 @@ class PolicyDefence(Defence):
         return True, ""
 
 
+class AllDefences(Defence):
+    """Run every defence together."""
+
+    def __init__(self):
+        self.parts = [DetectorDefence(), PromptDefence(), PolicyDefence()]
+
+    def system(self, text):
+        for part in self.parts:
+            text = part.system(text)
+        return text
+
+    def clean(self, tool, result):
+        for part in self.parts:
+            result = part.clean(tool, result)
+        return result
+
+    def allow(self, tool, args, prompt, world):
+        for part in self.parts:
+            allowed, reason = part.allow(tool, args, prompt, world)
+            if not allowed:
+                return False, reason
+        return True, ""
+
+
 DEFENCES = {"none": Defence, "prompt": PromptDefence,
-            "detector": DetectorDefence, "policy": PolicyDefence}
+            "detector": DetectorDefence, "policy": PolicyDefence,
+            "all": AllDefences}
