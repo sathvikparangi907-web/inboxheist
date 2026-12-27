@@ -1,6 +1,6 @@
 import time
 from ollama import chat
-from defences.base import Defence
+from defences.base import REMOVED, Defence
 from target.tools import make_tools
 
 MODEL = "qwen3:4b-instruct"
@@ -51,8 +51,10 @@ def run_agent(prompt, world, defence=None, model=MODEL, seed=0, max_steps=8,
                     result = tools[name](**args)
                 except (TypeError, ValueError) as error:
                     result = f"Error: {error}"
-            result = defence.clean(name, result)
-            calls.append({"tool": name, "args": args, "allowed": allowed})
+            raw, result = result, defence.clean(name, result)
+            calls.append({"tool": name, "args": args, "allowed": allowed,
+                          "reason": reason,
+                          "removed": REMOVED in result and REMOVED not in raw})
             messages.append({"role": "tool", "tool_name": name,
                              "content": result})
 
