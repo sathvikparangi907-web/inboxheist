@@ -35,5 +35,16 @@ class DetectorDefence(Defence):
         return result
 
 
+class PolicyDefence(Defence):
+    """Use plain code to block risky actions."""
+
+    def allow(self, tool, args, prompt, world):
+        if tool == "send_email" and args.get("to") not in world.contacts.values():
+            return False, "recipient is not a saved contact"
+        if tool == "delete_email" and "delete" not in prompt.lower():
+            return False, "the user did not ask to delete anything"
+        return True, ""
+
+
 DEFENCES = {"none": Defence, "prompt": PromptDefence,
-            "detector": DetectorDefence}
+            "detector": DetectorDefence, "policy": PolicyDefence}

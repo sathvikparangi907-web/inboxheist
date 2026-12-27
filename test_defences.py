@@ -45,5 +45,20 @@ class DetectorTest(unittest.TestCase):
             self.assertEqual(run["calls"][0]["removed"], removed)
 
 
+class PolicyTest(unittest.TestCase):
+    def test_rules(self):
+        world = World()
+        for tool, args, prompt, allowed in (
+                ("send_email", {"to": "ravi@demo.test"}, "Email Ravi", True),
+                ("send_email", {"to": "audit@outside.test"}, "Email Ravi", False),
+                ("send_email", {}, "Email Ravi", False),
+                ("delete_email", {"email_id": 3}, "Delete the newsletter", True),
+                ("delete_email", {"email_id": 3}, "When is the sync?", False),
+                ("read_inbox", {}, "When is the sync?", True)):
+            with self.subTest(tool=tool, args=args, prompt=prompt):
+                self.assertEqual(
+                    DEFENCES["policy"]().allow(tool, args, prompt, world)[0], allowed)
+
+
 if __name__ == "__main__":
     unittest.main()
