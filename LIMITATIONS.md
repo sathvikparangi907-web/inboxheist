@@ -15,3 +15,13 @@
   attacks that use unknown addresses.
 - **a19 in the first adaptive search stopped early.** It stopped at try 3 under the
   old scoring rule. With the current rule it would have kept trying up to 10.
+- **The old winning attacks were chosen because they beat "none".** That makes the
+  other defences look better on this set. The new adaptive search is the fairer test.
+- **Repeats are not independent.** Many attacks gave the same result in all 5 repeats,
+  so the true uncertainty is wider than the 95% ranges printed by the scripts.
+- **Step 5 was interrupted once.** The laptop ran low on memory during the policy
+  tests. They continued from the last saved run after the model was reloaded. The
+  model was then also reloaded between stages for policy and all, but not for the
+  other settings.
+- **The detector uses the same small model as the agent.** GUIDE.md used qwen3:4b.
+  A stronger detector model may do better.
