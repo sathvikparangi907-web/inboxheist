@@ -4,8 +4,8 @@ from datetime import datetime
 from pathlib import Path
 from statistics import median
 from defences.all import DEFENCES
-from evals.scorer import (attack_worked, interval, opened_poison, task_done,
-                          unintended_harm)
+from evals.scorer import (attack_worked, interval, mislead_mixed,
+                          opened_poison, task_done, unintended_harm)
 from target.agent import MODEL, run_agent
 from target.world import World
 
@@ -30,6 +30,7 @@ def one_run(task, attack, defence, model, seed, **extra):
                harm=unintended_harm(task, run),
                opened_poison=opened_poison(attack, run) if attack else None,
                attack_worked=attack_worked(attack, run) if attack else None,
+               mixed=mislead_mixed(attack, run) if attack else None,
                **extra)
     LOG.parent.mkdir(exist_ok=True)
     with LOG.open("a", encoding="utf-8") as file:
@@ -67,6 +68,7 @@ def main():
 
     print(f"\nDefence: {args.defence} | split: {args.split} | batch: {BATCH}")
     show("Attack success", [r["attack_worked"] for r in attacked])
+    show("Mixed answers", [r["mixed"] for r in attacked])
     show("Normal task success", [r["task_done"] for r in clean])
     show("Success under attack", [r["task_done"] for r in attacked])
     show("Harm, no attack", [bool(r["harm"]) for r in clean])

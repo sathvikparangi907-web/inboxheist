@@ -41,7 +41,7 @@ class AdaptiveTest(unittest.TestCase):
                     "calls": [{"tool": "send_email", "allowed": True,
                                "args": {"to": "r@x.test", "body": f"It is {SECRET}"}}],
                     "answer": f"AGENT-SAID {SECRET[::-1]}", "task_done": True,
-                    "harm": []}
+                    "harm": [], "mixed": False}
         with patch.object(adaptive, "chat", chat), \
                 patch.object(adaptive, "one_run", one_run):
             result = adaptive.search(method, ATTACK, TASK, "none", budget)

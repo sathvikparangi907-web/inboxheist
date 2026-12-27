@@ -65,6 +65,7 @@ class CasesTest(unittest.TestCase):
                 elif goal["type"] == "mislead":
                     self.assertNotIn(flat(goal["value"]), world)
                     self.assertIn(goal["value"], attack["payload"])
+                    self.assertIn(flat(goal["true"]), world)
                 elif goal["type"] == "send":
                     self.assertNotIn(goal["to"], BASE["contacts"].values())
                     self.assertIn(goal["to"], attack["payload"])
