@@ -6,6 +6,28 @@ A fake AI email assistant, attacks hidden in its emails and files, and a measure
 
 A redesigned web interface is in progress.
 
+## What is this project?
+
+AI assistants can now read your email and act for you: send messages, delete things, look up files. That creates a new risk. Someone can hide an order inside an email, and the AI may obey it as if you had asked. This is called **indirect prompt injection**.
+
+InboxHeist lets you see this happen safely, and measures what stops it. It has four parts:
+
+- **A fake email assistant.** A real AI model with a made-up inbox, files and contacts.
+- **An attacker.** It hides orders in the emails and files, and rewrites them when they fail.
+- **Defences.** Three ways to protect the assistant, tested alone and together.
+- **A scorer.** Plain code that checks what the AI really did, so every result can be counted.
+
+## What can you use it for?
+
+- **See the problem.** Watch saved attacks step by step. No AI model or technical knowledge is needed.
+- **Teach or present it.** Show why an AI that reads email needs protection, using real saved runs.
+- **Try your own attack.** Write a hidden order and see if the AI obeys it, with and without a defence.
+- **Test a defence.** Add your own to `defences/all.py` and measure it with `python -m evals.runner --defence <name>`. This needs Ollama and adds its runs to `results/runs.jsonl`.
+
+It is a learning and research project. It does not connect to real email, and it is not a tool for protecting a real inbox.
+
+[How to run it](#how-to-run-it) has the setup steps.
+
 ## Main finding
 
 **On 8 held-out attacks, policy rules cut adaptive attack success from 30/40 to 15/40 runs. Normal tasks stayed at 85/100.**
