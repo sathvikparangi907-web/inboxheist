@@ -23,7 +23,7 @@
   tests. They continued from the last saved run after the model was reloaded. The
   model was then also reloaded between stages for policy and all, but not for the
   other settings.
-- **The detector uses the same small model as the agent.** GUIDE.md used qwen3:4b.
+- **The detector uses the same small model as the agent.** Both are qwen3:4b-instruct.
   A stronger detector model may do better.
 - **The prompt defence also did worse on a05, not only a02.** In the Step 5 fixed
   tests a05 worked 2/10 times with no defence and 8/10 with the prompt defence. "All",

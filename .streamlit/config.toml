@@ -1,0 +1,18 @@
+[theme]
+base = "dark"
+primaryColor = "#4d8dff"
+backgroundColor = "#0b1530"
+secondaryBackgroundColor = "#132042"
+textColor = "#ffffff"
+borderColor = "#2a3c69"
+baseRadius = "large"
+headingFont = "Bahnschrift, 'Source Sans', sans-serif"
+
+[server]
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
