@@ -8,9 +8,6 @@ borderColor = "#2a3c69"
 baseRadius = "large"
 headingFont = "Bahnschrift, 'Source Sans', sans-serif"
 
-[server]
-address = "localhost"
-
 [browser]
 gatherUsageStats = false
 

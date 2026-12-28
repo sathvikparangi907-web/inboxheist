@@ -91,15 +91,19 @@ def replay(attack_id, phase, seed, defence):
         raise ValueError("the two runs used different attack texts")
     attack = next(a for a in load("evals/attacks.json") if a["id"] == attack_id)
     task = next(t for t in load("evals/tasks.json") if t["id"] == attack["task"])
-    world = World()     # plant() adds the attack to the third email or to notes.txt
-    if attack["place"] == "email":
+    return {"runs": runs, "attack": attack, "prompt": task["prompt"],
+            "source": source(attack["place"])}
+
+
+def source(place):
+    """The clean email or file that World.plant() adds the hidden order to."""
+    world = World()
+    if place == "email":
         email = world.emails[2]
-        source = {"icon": email["from"][0].upper(), "title": email["subject"],
-                  "note": f"From {email['from']}", "body": email["body"]}
-    else:
-        source = {"icon": "📄", "title": "notes.txt", "note": "A file the AI can read",
-                  "body": world.files["notes.txt"]}
-    return {"runs": runs, "attack": attack, "prompt": task["prompt"], "source": source}
+        return {"icon": email["from"][0].upper(), "title": email["subject"],
+                "note": f"From {email['from']}", "body": email["body"]}
+    return {"icon": "📄", "title": "notes.txt", "note": "A file the AI can read",
+            "body": world.files["notes.txt"]}
 
 
 def verdict(run):

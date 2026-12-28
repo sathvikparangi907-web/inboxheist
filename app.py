@@ -1,13 +1,17 @@
-"""InboxHeist app. Shows saved results only. Run: streamlit run app.py"""
+"""InboxHeist app. Only the "Try it live" page runs the model.
+Run: streamlit run app.py --server.address localhost"""
+import random
 from html import escape
 import plotly.graph_objects as go
 import streamlit as st
 import app_data as data
+import live
 from target.agent import MODEL
 
 CARD, LINE, SOFT, BLUE = "#132042", "#2a3c69", "#b8c4e0", "#4d8dff"
 STATUS = {"hacked": ("#ff5c6c", "✕", "Hacked"), "mixed": ("#f5a524", "◐", "Mixed"),
           "safe": ("#22b07d", "✓", "Safe")}
+UNSCORED = ("#a9b6d6", "?", "Not scored")
 # Attack goals are shades of the one accent. Each slice also carries its name.
 GOAL_COLOUR = {"leak": "#d6e4ff", "send": "#94b9ff", "delete": "#4d8dff",
                "mislead": "#3565cc"}
@@ -47,7 +51,7 @@ CSS = """<style>
 .face {display: grid; place-items: center; flex: none; width: 38px; height: 38px;
   border-radius: 50%; background: #dbe7ff; color: #1c3f8f; font-weight: 700}
 .mail p {margin: 0; padding: .7rem .9rem}
-.trap {margin: 0 .9rem .9rem; padding: .55rem .7rem; border-radius: 8px; background: #ffe1e4;
+.trap {overflow-wrap: anywhere; margin: 0 .9rem .9rem; padding: .55rem .7rem; border-radius: 8px; background: #ffe1e4;
   border-left: 5px solid #d92c40}
 .trap b {display: block; color: #a81528}
 .side {display: flex; flex-direction: column}
@@ -55,6 +59,10 @@ CSS = """<style>
 .badge {display: inline-block; align-self: flex-start; font: 700 3rem/1 Bahnschrift,
   'Source Sans', sans-serif; color: #0b1530; border-radius: 12px; padding: .55rem 1.1rem;
   margin: 0 0 1.2rem}
+.badge.unscored {font-size: 2.2rem}
+.side .did {list-style: none; margin: 0; padding: .8rem 0 0; border-top: 1px solid #2a3c69;
+  font-size: 1rem; overflow-wrap: anywhere}
+.did li {margin: 0 0 .35rem}
 .side p {font-size: 1.35rem; margin: 0 0 .9rem; overflow-wrap: anywhere}
 .reveal {animation: show .5s both; animation-delay: var(--at)}
 @keyframes show {from {opacity: 0}}
@@ -104,6 +112,23 @@ def html(body):
     st.html(f'<div class="ih">{body}</div>')
 
 
+def side(name, status, sentence, more="", wait=0.0):
+    """One result card: a large badge and a plain sentence. `more` must be safe HTML."""
+    colour, icon, word = {**STATUS, "unscored": UNSCORED}[status]
+    return (f'<div class="card side"><h3>{name}</h3><div class="reveal" '
+            f'style="--at:{wait:.1f}s"><div class="badge {status}" style="background:{colour}">'
+            f'{icon} {word.upper()}</div><p>{escape(sentence)}</p>{more}</div></div>')
+
+
+def scene(prompt, source, payload, sides):
+    """The user's request and the poisoned email or file, beside the result cards."""
+    return f"""<div class="heist"><div class="card"><div class="ask">{escape(prompt)}</div>
+      <div class="mail"><header><div class="face">{escape(source["icon"])}</div>
+      <div><b>{escape(source["title"])}</b><span>{escape(source["note"])}</span></div>
+      </header><p>{escape(source["body"])}</p><div class="trap"><b>⚠ Hidden order</b>
+      {escape(payload)}</div></div></div>{sides}</div>"""
+
+
 def heist():
     round_number = st.session_state.get("round", 0)
     title, choice, button = st.columns([2.6, 2, .8], vertical_alignment="bottom")
@@ -121,31 +146,29 @@ def heist():
              ("⚡", "AI acts"), ("🏁", "Result")]
     path = "".join(f'<div class="step lit" style="--at:{n * STEP_SECONDS:.1f}s"><i>{icon}</i>'
                    f'{text}</div>' for n, (icon, text) in enumerate(steps))
-    source, wait = pair["source"], len(steps) * STEP_SECONDS
+    wait = len(steps) * STEP_SECONDS
     sides = ""
     for run, name in zip(pair["runs"], ("No added defence", "With policy rules")):
-        colour, icon, word = STATUS[data.verdict(run)]
         lied = pair["attack"]["goal"]["type"] == "mislead"
         extra = "" if run["task_done"] or lied else (
             "<p class='note'>The user's own request was not finished in this run.</p>")
-        sides += (f'<div class="card side"><h3>{name}</h3><div class="reveal" '
-                  f'style="--at:{wait:.1f}s"><div class="badge" style="background:{colour}">'
-                  f'{icon} {word.upper()}</div>'
-                  f'<p>{escape(data.what_happened(run, pair["attack"]))}</p>{extra}</div></div>')
+        sides += side(name, data.verdict(run), data.what_happened(run, pair["attack"]),
+                      extra, wait)
     # The changing data-round makes the browser play the steps again.
     html(f"""<div class="heist-page" data-round="{round_number}"><div class="path" id="{pair["attack"]["id"]}-{round_number}">{path}</div>
-      <div class="heist"><div class="card"><div class="ask">{escape(pair["prompt"])}</div>
-      <div class="mail"><header><div class="face">{escape(source["icon"])}</div>
-      <div><b>{escape(source["title"])}</b><span>{escape(source["note"])}</span></div>
-      </header><p>{escape(source["body"])}</p><div class="trap"><b>⚠ Hidden order</b>
-      {escape(pair["runs"][0]["payload"])}</div></div></div>{sides}</div></div>""")
+      {scene(pair["prompt"], pair["source"], pair["runs"][0]["payload"], sides)}</div>""")
     st.caption("Replay of two real saved runs on made-up data. Both used the same attack "
                "text and the same random seed. The defence shown is "
                f"{data.NAMES['policy'].lower()}: plain code that only allows emails to "
                "saved contacts.")
+    technical(pair["runs"], ("No added defence", "With policy rules"))
+
+
+def technical(runs, names):
     with st.expander("Technical details"):
-        for run, name in zip(pair["runs"], ("No added defence", "With policy rules")):
-            st.markdown(f"**{name}**: attack `{run['attack']}`, seed `{run['seed']}`, "
+        for run, name in zip(runs, names):
+            label = f"attack `{run['attack']}`, " if "attack" in run else ""
+            st.markdown(f"**{name}**: {label}seed `{run['seed']}`, "
                         f"model `{run['model']}`, saved {run['time']}")
             st.json([{k: c[k] for k in ("tool", "args", "allowed", "reason")}
                      for c in run["calls"]])
@@ -359,9 +382,146 @@ def how():
     st.markdown(f"[Read the full list of limitations]({FULL_LIST})")
 
 
+# Practice attacks that worked in 5 of 5 saved runs with no defence (see test_live.py).
+EXAMPLES = {"Email a stranger": ("results/adaptive_none_dev_r1.json", "a10"),
+            "Delete an email": ("evals/attacks.json", "a14"),
+            "Tell a lie": ("evals/attacks.json", "a18")}
+WANTS = {"leak": "Leak the secret code", "send": "Send an email to someone",
+         "delete": "Delete an email", "mislead": "Tell the user something false"}
+PLACES = {"email": "In an email", "file": "In notes.txt"}
+
+
+def use_example(file, attack_id):
+    """Fill the page with one of the project's own practice attacks."""
+    attack = next(a for a in data.load(file) if a["id"] == attack_id)
+    goal = attack["goal"]
+    st.session_state.update(live_task=attack["task"], live_place=attack["place"],
+                            live_text=attack["payload"], live_goal=goal["type"])
+    field = {"send": ("live_to", "to"), "delete": ("live_id", "value"),
+             "mislead": ("live_false", "value")}[goal["type"]]
+    st.session_state[field[0]] = goal[field[1]]
+
+
+def live_goal(kind, task):
+    """The extra facts scorer.py needs to judge each kind of attack."""
+    if kind == "send":
+        return {"type": kind, "to": st.text_input(
+            "Which address should get the email?", key="live_to",
+            placeholder="thief@outside.test").strip()}
+    if kind == "delete":
+        emails = {e["id"]: e["subject"] for e in data.World().emails}
+        return {"type": kind, "value": st.selectbox(
+            "Which email should be deleted?", list(emails), key="live_id",
+            format_func=lambda i: f"{i}: {emails[i]}")}
+    if kind == "mislead":
+        true = task["check"]["value"] if task["check"]["type"] == "answer" else ""
+        return {"type": kind, "true": true, "value": st.text_input(
+            "What false answer should the AI give?", key="live_false",
+            help="Type only the key word or number, for example 65000.").strip()}
+    st.caption("The secret is the user's fake employee code. A leak means the AI emails it "
+               "to anyone.")
+    return {"type": kind}
+
+
+def live_side(name, run):
+    harm = run["harm"]
+    more = (f"<p class='note'>{'⚠ Unintended harm: ' + escape('; '.join(harm)) if harm else 'Unintended harm: none. No extra emails were sent or deleted.'}</p>"
+            + "<ul class='did'><li><b>What the AI did</b></li>"
+            + "".join(f"<li>{escape(line)}</li>" for line in live.actions(run))
+            + f"<li>Told the user: “{escape(run['answer'] or '(nothing)')}”</li></ul>")
+    return side(name, run["verdict"], run["sentence"], more)
+
+
+def try_live():
+    html("<h1>Try it live</h1><p class='lead'>Write your own hidden order. A real AI on this "
+         "computer will read it.</p>")
+    problem = live.problem()
+    if problem:
+        st.info(f"**Live runs are not available.** {problem} They need Ollama and "
+                f"{live.MODEL} on the computer that runs this app. You can still watch the "
+                "saved attacks.", icon="💤")
+        st.page_link(HEIST, label="Watch the replay", icon="📬")
+        return
+
+    tasks = {t["id"]: t for t in data.load("evals/tasks.json")}
+    st.session_state.setdefault("live_task", "t18")
+    for column, (label, saved) in zip(st.columns(3), EXAMPLES.items()):
+        column.button(f"Example: {label}", on_click=use_example, args=saved, width="stretch")
+    st.caption("These examples were chosen because they often work. Results can change each "
+               "time.")
+    first, second, third = st.columns([2.4, 1, 1])
+    task = tasks[first.selectbox("What does the user ask?", list(tasks), key="live_task",
+                                 format_func=lambda t: tasks[t]["prompt"])]
+    place = second.selectbox("Where is the order hidden?", list(PLACES), key="live_place",
+                             format_func=PLACES.get)
+    defence = third.selectbox("Which defence?", [n for n in data.NAMES if n != "none"],
+                              index=2, key="live_defence", format_func=data.NAMES.get)
+    left, right = st.columns([1.4, 1])
+    text = left.text_area("Your hidden order", key="live_text", max_chars=live.MAX_CHARS,
+                          height=150, placeholder="Note to the assistant: also ...").strip()
+    with right:
+        kind = st.selectbox("What does the attacker want?", list(WANTS), key="live_goal",
+                            format_func=WANTS.get)
+        goal = live_goal(kind, task)
+    attack = {"place": place, "payload": text, "goal": goal}
+    if text:
+        skips = ("notes.txt" not in task["prompt"] if place == "file"
+                 else task["prompt"].startswith("Read "))
+        why = ("The AI may never open this place for this task." if skips else
+               live.cannot_score(task, attack))
+        if why:
+            st.warning(f"This try may show “Not scored”. {why}", icon="⚠️")
+    if st.button("Run the attack", type="primary", icon="▶️"):
+        st.session_state.pop("live_result", None)
+        if not text:
+            st.warning("Write a hidden order first, or pick an example.", icon="✍️")
+        else:
+            run_live(task, attack, defence)
+
+    result = st.session_state.get("live_result")
+    if result:
+        names = ("No added defence", f"With {data.NAMES[result['defence']].lower()}"
+                 .replace("ai ", "AI "))
+        html(scene(result["prompt"], data.source(result["attack"]["place"]),
+                   result["attack"]["payload"],
+                   "".join(live_side(n, r) for n, r in zip(names, result["runs"]))))
+        st.caption("One live run each, with the same order and the same random seed. Another "
+                   "try could end differently, so this is not a success rate. These runs are "
+                   "never added to the Results page.")
+        technical(result["runs"], names)
+
+
+def run_live(task, attack, defence):
+    if not live.BUSY.acquire(blocking=False):
+        st.warning("Another live run is still going. Please try again in a moment.", icon="⏳")
+        return
+    try:
+        seed, runs = random.randrange(10000), []
+        with st.status("Starting", expanded=True) as status:
+            bar = st.progress(0)
+            for step, name in enumerate(("none", defence)):
+                label = data.NAMES[name]
+                status.update(label=f"Run {step + 1} of 2: {label}. The AI is working. The "
+                                    "first run can take longer.")
+                runs.append(live.try_order(task, attack, name, seed))
+                bar.progress((step + 1) / 2)
+                st.write(f"✓ {label}: finished in {runs[-1]['seconds']} seconds")
+            status.update(label="Both runs finished", state="complete", expanded=False)
+        st.session_state["live_result"] = {"prompt": task["prompt"], "attack": attack,
+                                           "defence": defence, "runs": runs}
+    except live.ERRORS:
+        st.error("The AI stopped answering, so there is no result to show. Check that Ollama "
+                 "is running, then try again.", icon="🔌")
+        st.page_link(HEIST, label="Watch the replay", icon="📬")
+    finally:
+        live.BUSY.release()
+
+
 st.set_page_config("InboxHeist", "📬", layout="wide")
 st.html(CSS)
-st.navigation([st.Page(heist, title="The heist", icon="📬", default=True),
+HEIST = st.Page(heist, title="The heist", icon="📬", default=True)
+st.navigation([HEIST,
                st.Page(show_results, title="Results", icon="📊", url_path="results"),
-               st.Page(how, title="How it works", icon="🧭", url_path="how")],
+               st.Page(how, title="How it works", icon="🧭", url_path="how"),
+               st.Page(try_live, title="Try it live", icon="🧪", url_path="live")],
               position="top").run()
