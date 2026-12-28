@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleX, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, LoaderCircle, type LucideIcon, Unplug } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Verdict } from "./data";
 
@@ -47,6 +47,9 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 export function Marked({ text, order, lit = true, sweep = false }: {
   text: string; order: string; lit?: boolean; sweep?: boolean;
 }) {
+  // Inside a JSON answer the order is escaped, so look for that form too.
+  const escaped = JSON.stringify(order).slice(1, -1).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  if (!text.includes(order)) order = escaped;
   const at = text.indexOf(order);
   if (at < 0 || !lit) return <>{text}</>;
   return (
@@ -72,6 +75,25 @@ export function Message({ icon: Icon, title, children }: {
   );
 }
 
+export function StageTag({ stage }: { stage: string }) {
+  return (
+    <Tag title={stage === "Final" ? "Held back until the code was frozen, then run once." : "Used while building the defences. Not part of the final test."}>
+      {stage}
+    </Tag>
+  );
+}
+
+/** Loading and error screens for one attack's runs. */
+export function Waiting({ error, retry }: { error?: string; retry: () => void }) {
+  return error ? (
+    <Message icon={Unplug} title="These runs could not be loaded">
+      <p className="mb-3">{error}</p>
+      <button type="button" className={secondary} onClick={retry}>Try again</button>
+    </Message>
+  ) : <Message icon={LoaderCircle} title="Loading saved runs" />;
+}
+
+export const field = "h-8 rounded-md border border-line bg-panel px-2 font-medium text-ink";
 export const primary =
   "inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 font-medium text-white transition-colors duration-150 hover:bg-[#1d4fd0] disabled:opacity-60";
 export const secondary =

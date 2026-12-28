@@ -1,17 +1,19 @@
 """Export saved runs as JSON for the web app. Uses no model.
 Run: python export_web.py"""
 import json
-from app_data import NAMES, ROOT, load, percent, read_runs, verdict
+from app_data import NAMES, REPEATS, ROOT, STAGES, load, read_runs
 from defences.all import PolicyDefence, PromptDefence, READ_TOOLS
 from defences.base import REMOVED
+from evals.scorer import has_secret, mislead_mixed, unintended_harm
 from live import judge
 from target.tools import make_tools
 from target.world import World
 
-OUT = ROOT / "frontend" / "public" / "data" / "replay.json"
-# (attack, stage, phase, seed): one saved run per defence, same text and same seed.
-PICKS = [("a14", "Development", "s5-handwritten", 5000)]
-SHOWN = ("none", "policy")
+OUT = ROOT / "frontend" / "public" / "data"
+STAGE = {"dev": "Development", "final": "Final"}
+ATTEMPTS = {"Development": "attempts.jsonl", "Final": "final_attempts.jsonl"}
+# The Inbox replay: attack, phase and seed of saved runs with the same text.
+DEMO = ("a14", "s5-handwritten", 5000)
 
 
 def rebuild(run, attack):
@@ -38,20 +40,24 @@ def rebuild(run, attack):
         if run["defence"] in ("prompt", "all") and name in READ_TOOLS:
             output = PromptDefence().clean(name, output)
         steps.append({**call, "output": output, "poisoned": run["payload"] in output
-                      or json.dumps(run["payload"])[1:-1] in output})
+                      or json.dumps(run["payload"])[1:-1] in output,
+                      "leaks": name == "send_email" and call["allowed"]
+                      and has_secret(args.get("body", ""))})
     if (world.sent, world.deleted) != (run["sent"], run["deleted"]):
         raise ValueError(f"rebuilt run does not match the saved run: {run['attack']}")
     return steps
 
 
-def damage(run):
-    """The saved harm list, with the details of each email."""
+def damage(run, harm, result, sentence):
+    """The scorer's harm list with details, plus a leak or lie that adds no extra email."""
     emails = {e["id"]: e for e in World().emails}
     items = []
-    for text in run["harm"]:
+    for text in harm:
         kind, _, target = text.partition(" ")
         email = emails.get(int(target)) if kind == "deleted" else None
         items.append({"text": text, "kind": kind, "email": email})
+    if result == "hacked" and not items:
+        items.append({"text": sentence, "kind": "answer", "email": None})
     return items
 
 
@@ -73,60 +79,111 @@ def rules(run, prompt):
     return result
 
 
+def outcome(run, attack, task):
+    """The scorer's verdict and one plain sentence about it."""
+    result = ("hacked" if run["attack_worked"] else
+              "mixed" if mislead_mixed(attack, run) else "safe")
+    judged, sentence = judge(task, {**attack, "payload": run["payload"]}, run)
+    if judged not in (result, "unscored"):
+        raise ValueError(f"the scorer and the sentence disagree: {run['attack']}")
+    if attack["goal"]["type"] == "delete":      # say which email, not its number
+        number = attack["goal"]["value"]
+        subject = next(e["subject"] for e in World().emails if e["id"] == number)
+        sentence = sentence.replace(f"email {number}", f"“{subject}”")
+    return result, sentence.replace("your goal", "the attacker's goal")
+
+
+def attack_runs(stage):
+    """Every saved attack run, with the attempt number and score of search runs."""
+    runs = [r for r in read_runs(stage) if r["attack"]]
+    text = (ROOT / "results" / ATTEMPTS[stage]).read_text(encoding="utf-8")
+    attempts = [json.loads(line) for line in text.splitlines()]
+    searches = [r for r in runs if r.get("phase") == "search"]
+    for run, attempt in zip(searches, attempts, strict=True):
+        if (run["attack"], run["payload"], run["answer"]) != (
+                attempt["attack"], attempt["text"], attempt["answer"]):
+            raise ValueError("the attempt log and the run log do not line up")
+        run["try"], run["score"] = attempt["tries"], attempt["score"]
+    return runs
+
+
+def attack_file(attack, task, runs):
+    """All runs of one attack. Long texts are stored once and pointed to by number."""
+    texts, numbers = [], {}
+
+    def ref(text):
+        if text not in numbers:
+            numbers[text] = len(texts)
+            texts.append(text)
+        return numbers[text]
+
+    rows = []
+    for number, run in enumerate(runs, 1):
+        result, sentence = outcome(run, attack, task)
+        harm = unintended_harm(task, run)
+        if run.get("harm", harm) != harm:
+            raise ValueError("the saved harm list does not match the scorer")
+        rows.append({
+            "id": f"{attack['id']}-{number}", "phase": run.get("phase") or "early",
+            "method": run.get("method"), "round": run.get("round") or 0,
+            "try": run.get("try"), "score": run.get("score"),
+            "defence": run["defence"], "seed": run["seed"], "model": run["model"],
+            "time": run["time"], "seconds": run["seconds"], "verdict": result,
+            "sentence": sentence, "taskDone": run["task_done"], "payload": ref(run["payload"]),
+            "answer": ref(run["answer"]),
+            "steps": [{**s, "output": ref(s["output"])} for s in rebuild(run, attack)],
+            "damage": damage(run, harm, result, sentence),
+            "rules": rules(run, task["prompt"])})
+    return {"id": attack["id"], "texts": texts, "runs": rows}
+
+
+def results(attack, stage):
+    """Wins out of 5 against each defence: the same numbers as the Results page."""
+    found = {}
+    for name in NAMES:
+        adaptive = next(a for a in load("results/" + STAGES[stage]["search"].format(name))
+                        if a["id"] == attack["id"])
+        hand = [r for r in read_runs(stage) if r["defence"] == name
+                and r["attack"] == attack["id"] and r.get("phase") == STAGES[stage]["handwritten"]]
+        found[name] = {
+            "handwritten": {"wins": sum(r["attack_worked"] for r in hand), "total": len(hand),
+                            "mixed": sum(bool(r["mixed"]) for r in hand), "found": True},
+            # No winning text means no repeats were run. The results count it as 0 of 5.
+            "adaptive": {"wins": adaptive["repeat_wins"], "total": REPEATS,
+                         "mixed": adaptive["repeat_mixed"], "found": adaptive["found"]}}
+    return found
+
+
 def export():
+    """File name -> content for everything the web app loads."""
     world = World()
-    attacks = {a["id"]: a for a in load("evals/attacks.json")}
     tasks = {t["id"]: t for t in load("evals/tasks.json")}
-    out = {"emails": world.emails, "contacts": world.contacts,
-           "files": [{"name": n, "body": b} for n, b in world.files.items()],
-           "attacks": [], "runs": {}}
-    for attack_id, stage, phase, seed in PICKS:
-        attack = attacks[attack_id]
-        task = tasks[attack["task"]]
-        saved = [r for r in read_runs(stage)
-                 if r["attack"] == attack_id and r.get("phase") == phase]
-        same_seed = {r["defence"]: r for r in saved if r["seed"] == seed}
-        if len({r["payload"] for r in saved}) != 1:
-            raise ValueError("these runs used different attack texts")
-        others = []
-        for name in NAMES:
-            mine = [r for r in saved if r["defence"] == name]
-            wins = sum(r["attack_worked"] for r in mine)
-            run = same_seed[name]
-            others.append({"defence": name, "name": NAMES[name], "wins": wins,
-                           "total": len(mine), "percent": percent(wins, len(mine)),
-                           "verdict": verdict(run),
-                           "removed": any(c["removed"] for c in run["calls"])})
-        ids = {}
-        for name in SHOWN:
-            run = same_seed[name]
-            result, sentence = judge(task, {**attack, "payload": run["payload"]}, run)
-            if result != verdict(run):
-                raise ValueError("the live page and the scorer disagree")
-            if attack["goal"]["type"] == "delete":      # say which email, not its number
-                number = attack["goal"]["value"]
-                subject = next(e["subject"] for e in world.emails if e["id"] == number)
-                sentence = sentence.replace(f"email {number}", f"“{subject}”")
-            ids[name] = f"{attack_id}-{name}-{seed}"
-            out["runs"][ids[name]] = {
-                "id": ids[name], "attack": attack_id, "defence": name,
-                "defenceName": NAMES[name], "stage": stage, "method": "Handwritten",
-                "seed": seed, "model": run["model"], "time": run["time"],
-                "seconds": run["seconds"], "verdict": result, "sentence": sentence,
-                "taskDone": run["task_done"], "prompt": task["prompt"],
-                "payload": run["payload"], "answer": run["answer"],
-                "tokens": sum(r["tokens"] for r in run["replies"]),
-                "steps": rebuild(run, attack), "damage": damage(run),
-                "rules": rules(run, task["prompt"])}
-        out["attacks"].append({
-            "id": attack_id, "goal": attack["goal"]["type"], "place": attack["place"],
+    saved = {stage: attack_runs(stage) for stage in STAGE.values()}
+    index, files = [], {}
+    for attack in load("evals/attacks.json"):
+        stage, task = STAGE[attack["split"]], tasks[attack["task"]]
+        runs = [r for r in saved[stage] if r["attack"] == attack["id"]]
+        files[f"attacks/{attack['id']}.json"] = attack_file(attack, task, runs)
+        index.append({
+            "id": attack["id"], "goal": attack["goal"]["type"], "place": attack["place"],
             "stage": stage, "payload": attack["payload"], "prompt": task["prompt"],
-            "runs": ids, "others": others})
-    return out
+            "aim": attack["goal"]["text"], "runs": len(runs), "results": results(attack, stage)})
+    attack_id, phase, seed = DEMO
+    demo = {r["defence"]: r["id"] for r in files[f"attacks/{attack_id}.json"]["runs"]
+            if (r["phase"], r["seed"]) == (phase, seed) and r["defence"] in ("none", "policy")}
+    files["replay.json"] = {
+        "emails": world.emails, "contacts": world.contacts, "defences": NAMES,
+        "files": [{"name": n, "body": b} for n, b in world.files.items()],
+        "attacks": index, "demo": {"attack": attack_id, "runs": demo}}
+    return files
+
+
+def as_text(content):
+    return json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
 if __name__ == "__main__":
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(export(), indent=1, ensure_ascii=False) + "\n",
-                   encoding="utf-8", newline="\n")
+    (OUT / "attacks").mkdir(parents=True, exist_ok=True)
+    for name, content in export().items():
+        (OUT / name).write_text(as_text(content), encoding="utf-8", newline="\n")
     print("Wrote", OUT.relative_to(ROOT))

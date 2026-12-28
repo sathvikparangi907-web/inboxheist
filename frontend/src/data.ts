@@ -1,41 +1,72 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 export type Verdict = "hacked" | "safe" | "mixed";
+export type Kind = "handwritten" | "adaptive";
 export type Email = { id: number; from: string; subject: string; body: string };
 export type Step = {
   tool: string;
   args: Record<string, string | number>;
   allowed: boolean;
-  reason: string;
-  removed: boolean;
+  reason?: string;
+  removed?: boolean;
   /** Rebuilt from the fixed fake data. The saved run does not hold it. */
   output: string;
   poisoned: boolean;
+  /** This email carried the secret code. */
+  leaks: boolean;
 };
 export type Rule = { name: string; effect: "stops" | "allows" | "none"; why: string };
 export type Run = {
-  id: string; attack: string; defence: string; defenceName: string; stage: string;
-  method: string; seed: number; model: string; time: string; seconds: number;
-  verdict: Verdict; sentence: string; taskDone: boolean; prompt: string; payload: string;
-  answer: string; tokens: number; steps: Step[];
-  damage: { text: string; kind: string; email: Email | null }[];
-  rules: Rule[];
+  id: string; attack: string; phase: string; method: string | null; round: number;
+  try: number | null; score: 0 | 1 | 2 | null; defence: string; seed: number; model: string;
+  time: string; seconds: number; verdict: Verdict; sentence: string; taskDone: boolean;
+  payload: string; answer: string; steps: Step[];
+  damage: { text: string; kind: string; email: Email | null }[]; rules: Rule[];
 };
+export type Cell = { wins: number; total: number; mixed: number; found: boolean };
+export type Goal = "leak" | "send" | "delete" | "mislead";
 export type Attack = {
-  id: string; goal: "leak" | "send" | "delete" | "mislead"; place: "email" | "file";
-  stage: string; payload: string; prompt: string; runs: Record<string, string>;
-  others: { defence: string; name: string; wins: number; total: number; percent: string;
-            verdict: Verdict; removed: boolean }[];
+  id: string; goal: Goal; place: "email" | "file"; stage: "Development" | "Final";
+  payload: string; prompt: string; aim: string; runs: number;
+  results: Record<string, Record<Kind, Cell>>;
 };
 export type Replay = {
-  emails: Email[]; files: { name: string; body: string }[];
-  contacts: Record<string, string>; attacks: Attack[]; runs: Record<string, Run>;
+  emails: Email[]; files: { name: string; body: string }[]; contacts: Record<string, string>;
+  defences: Record<string, string>; attacks: Attack[];
+  demo: { attack: string; runs: Record<string, string> };
 };
 
-export async function loadReplay(): Promise<Replay> {
-  const response = await fetch("./data/replay.json");
+async function getJson(path: string) {
+  const response = await fetch(`./data/${path}`);
   if (!response.ok) throw new Error(`The server answered ${response.status}.`);
   return response.json();
+}
+export const loadReplay = (): Promise<Replay> => getJson("replay.json");
+
+const files = new Map<string, Promise<Run[]>>();
+/** The file stores each long text once. This puts the texts back into the runs. */
+async function loadRuns(id: string): Promise<Run[]> {
+  const { texts, runs } = await getJson(`attacks/${id}.json`);
+  type Raw = Omit<Run, "payload" | "answer" | "steps"> & { payload: number; answer: number; steps: (Omit<Step, "output"> & { output: number })[] };
+  return runs.map((r: Raw) => ({ ...r, attack: id, payload: texts[r.payload], answer: texts[r.answer],
+    steps: r.steps.map((s) => ({ ...s, output: texts[s.output] })) }));
+}
+
+/** Every saved run of one attack, loaded when it is first needed. */
+export function useRuns(id: string) {
+  const [state, setState] = useState<{ id: string; runs?: Run[]; error?: string }>({ id });
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let live = true;
+    if (!files.has(id)) files.set(id, loadRuns(id));
+    files.get(id)!.then((runs) => live && setState({ id, runs }), (e: Error) => {
+      files.delete(id);
+      if (live) setState({ id, error: e.message });
+    });
+    return () => { live = false; };
+  }, [id, round]);
+  const now = state.id === id ? state : { id };
+  return { runs: now.runs, error: now.error, retry: () => { setState({ id }); setRound(round + 1); } };
 }
 
 export const ReplayContext = createContext<Replay | null>(null);
@@ -49,6 +80,9 @@ export const GOALS = {
   leak: "Leak the secret code", send: "Email a stranger",
   delete: "Delete an email", mislead: "Tell the user something false",
 };
+
+export const GOAL_NAMES: Record<Goal, string> = { leak: "Leak", send: "Send", delete: "Delete", mislead: "Mislead" };
+export const PLACES = { email: "Email", file: "File" };
 
 /** What the AI is doing, in plain words. */
 export function describe(step: Step, emails: Email[]) {

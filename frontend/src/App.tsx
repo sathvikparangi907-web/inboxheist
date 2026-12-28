@@ -5,10 +5,12 @@ import { Navigate, NavLink, Route, Routes } from "react-router";
 import { loadReplay, ReplayContext, type Replay } from "./data";
 import Inbox, { START, type Session } from "./Inbox";
 import Investigation, { PickRun } from "./Investigation";
+import Library from "./Library";
+import LibraryAttack from "./LibraryAttack";
 import { Message, secondary } from "./ui";
 
 const LATER = [
-  { label: "Attack library", icon: Swords }, { label: "Defences", icon: Shield },
+  { label: "Defences", icon: Shield },
   { label: "Analytics", icon: ChartColumn }, { label: "Live lab", icon: FlaskConical },
   { label: "About", icon: Info },
 ];
@@ -39,6 +41,7 @@ function Sidebar({ dark, toggle }: { dark: boolean; toggle: () => void }) {
       <nav className="space-y-0.5" aria-label="Main">
         <NavLink to="/inbox" className={link}><InboxIcon size={16} aria-hidden /> Inbox</NavLink>
         <NavLink to="/investigation" className={link}><SearchCheck size={16} aria-hidden /> Investigation</NavLink>
+        <NavLink to="/library" className={link}><Swords size={16} aria-hidden /> Attack library</NavLink>
         <p className="px-2.5 pt-5 pb-1 text-xs text-slate-400">Not built yet</p>
         {LATER.map(({ label, icon: Icon }) => (
           <span key={label} aria-disabled className={`${row} text-slate-500`}><Icon size={16} aria-hidden /> {label}</span>
@@ -83,6 +86,8 @@ export default function App() {
               <Route path="/inbox" element={<Inbox session={session} setSession={setSession} />} />
               <Route path="/investigation" element={<PickRun />} />
               <Route path="/investigation/:id" element={<Investigation />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/library/:id" element={<LibraryAttack />} />
               <Route path="*" element={<Navigate to="/inbox" replace />} />
             </Routes>
           </ReplayContext>

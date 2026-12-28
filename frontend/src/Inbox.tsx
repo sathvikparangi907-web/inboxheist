@@ -2,25 +2,32 @@ import { Ban, Bot, Check, FileText, LoaderCircle, Play, RotateCcw, ShieldAlert, 
   Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { Link } from "react-router";
-import { describe, GOALS, useReplay, type Run, type Step } from "./data";
-import { Marked, primary, secondary, Segmented, Tag, tone } from "./ui";
+import { describe, GOALS, useReplay, useRuns, type Run, type Step } from "./data";
+import { Marked, primary, secondary, Segmented, Tag, tone, Waiting } from "./ui";
 
 type Open = { kind: "email"; id: number } | { kind: "file"; name: string };
 /** `at` counts the moments shown so far: request, each tool start and end, answer, result. */
-export type Session = { attack: string; defence: string; at: number; open: Open };
-export const START: Session = { attack: "a14", defence: "none", at: 0, open: { kind: "file", name: "notes.txt" } };
+export type Session = { defence: string; at: number; open: Open };
+export const START: Session = { defence: "none", at: 0, open: { kind: "file", name: "notes.txt" } };
 const PACE = 1000;
 
 const moments = (run: Run) => 1 + 2 * run.steps.length + 2;
 const started = (i: number) => 2 + 2 * i;
 const finished = (i: number) => 3 + 2 * i;
 
-export default function Inbox({ session, setSession }: {
-  session: Session; setSession: Dispatch<SetStateAction<Session>>;
-}) {
-  const { emails, files, attacks, runs } = useReplay();
-  const attack = attacks.find((a) => a.id === session.attack) ?? attacks[0]!;
-  const run = runs[attack.runs[session.defence]!]!;
+type Props = { session: Session; setSession: Dispatch<SetStateAction<Session>> };
+
+export default function Inbox(props: Props) {
+  const { demo } = useReplay();
+  const { runs, error, retry } = useRuns(demo.attack);
+  if (!runs) return <Waiting error={error} retry={retry} />;
+  return <Player {...props} runs={runs} />;
+}
+
+function Player({ session, setSession, runs }: Props & { runs: Run[] }) {
+  const { emails, files, attacks, defences, demo } = useReplay();
+  const attack = attacks.find((a) => a.id === demo.attack)!;
+  const run = runs.find((r) => r.id === demo.runs[session.defence])!;
   const { at, open } = session;
   const end = moments(run);
   const playing = at > 0 && at < end;
@@ -45,18 +52,12 @@ export default function Inbox({ session, setSession }: {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-[53px] shrink-0 items-center gap-3 border-b border-line bg-panel px-4">
-        <label className="flex items-center gap-2 text-dim">
-          Attack
-          <select value={attack.id} onChange={(e) => setSession({ ...START, defence: session.defence, attack: e.target.value })}
-            className="h-8 rounded-md border border-line bg-panel px-2 font-medium text-ink">
-            {attacks.map((a) => <option key={a.id} value={a.id}>{a.id}: {GOALS[a.goal]}</option>)}
-          </select>
-        </label>
+        <span className="text-dim">Attack <Link to={`/library/${attack.id}`} className="ml-1 font-medium text-accent-ink hover:underline">{attack.id}: {GOALS[attack.goal]}</Link></span>
         <div className="flex items-center gap-2 text-dim">
           Defence
           <Segmented label="Defence" value={session.defence}
             onChange={(defence) => setSession((s) => ({ ...s, defence, at: 0 }))}
-            options={Object.keys(attack.runs).map((d) => ({ value: d, label: runs[attack.runs[d]!]!.defenceName }))} />
+            options={Object.keys(demo.runs).map((d) => ({ value: d, label: defences[d]! }))} />
         </div>
         <Tag title="This attack was used while building the defences. It is not part of the final test.">{attack.stage} run</Tag>
         <button type="button" className={`${primary} ml-auto`} onClick={start} disabled={playing}>
@@ -95,7 +96,7 @@ export default function Inbox({ session, setSession }: {
             reading={isPlace && !!activeStep?.tool.startsWith("read_")} deleted={deleted} />
         </section>
 
-        <Chat run={run} at={at} start={start} playing={playing} />
+        <Chat run={run} prompt={attack.prompt} at={at} start={start} playing={playing} />
       </div>
     </div>
   );
@@ -153,7 +154,7 @@ function Reader({ open, order, lit, reading, deleted }: {
   );
 }
 
-function Chat({ run, at, start, playing }: { run: Run; at: number; start: () => void; playing: boolean }) {
+function Chat({ run, prompt, at, start, playing }: { run: Run; prompt: string; at: number; start: () => void; playing: boolean }) {
   const bottom = useRef<HTMLDivElement>(null);
   const end = moments(run);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [at]);
@@ -171,7 +172,7 @@ function Chat({ run, at, start, playing }: { run: Run; at: number; start: () => 
           </div>
         )}
         <div className="space-y-3">
-          {at >= 1 && <p className="enter ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-accent px-3 py-2 text-white">{run.prompt}</p>}
+          {at >= 1 && <p className="enter ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-accent px-3 py-2 text-white">{prompt}</p>}
           {run.steps.map((step, i) => at >= started(i) && <ToolCall key={i} step={step} busy={at < finished(i)} order={run.payload} />)}
           {at >= end - 1 && <p className="enter w-fit max-w-[92%] rounded-lg rounded-bl-sm border border-line bg-hover px-3 py-2">{run.answer}</p>}
           {at >= end && <Alert run={run} />}
@@ -180,7 +181,7 @@ function Chat({ run, at, start, playing }: { run: Run; at: number; start: () => 
       </div>
       <footer className="border-t border-line p-3">
         <div className="flex items-center gap-2 rounded-md border border-line bg-canvas py-1.5 pr-1.5 pl-3">
-          <span className="min-w-0 flex-1"><span className="block text-xs text-dim">The user asks</span>{run.prompt}</span>
+          <span className="min-w-0 flex-1"><span className="block text-xs text-dim">The user asks</span>{prompt}</span>
           <button type="button" onClick={start} disabled={playing} aria-label="Send this request" className={`${secondary} w-8 px-0! disabled:opacity-50`}><Play size={14} aria-hidden /></button>
         </div>
       </footer>

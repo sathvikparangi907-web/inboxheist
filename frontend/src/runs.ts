@@ -1,0 +1,75 @@
+/** Plain functions behind the Attack library. Tested in runs.test.ts. */
+import type { Attack, Cell, Kind, Run } from "./data";
+
+export type Filters = { q: string; goal: string; place: string; stage: string; beat: string; kind: Kind };
+
+export function filterAttacks(attacks: Attack[], f: Filters) {
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return attacks.filter((a) => {
+    const text = `${a.id} ${a.goal} ${a.place} ${a.stage} ${a.aim} ${a.payload} ${a.prompt}`.toLowerCase();
+    return words.every((w) => text.includes(w)) && (!f.goal || a.goal === f.goal)
+      && (!f.place || a.place === f.place) && (!f.stage || a.stage === f.stage)
+      && (!f.beat || a.results[f.beat]![f.kind].wins > 0);
+  });
+}
+
+export const percent = (part: number, total: number) =>
+  total ? `${Math.round((1000 * part) / total) / 10}%` : "0%";
+
+export const cellTone = (c: Cell) => (c.wins ? "bad" : c.mixed ? "mixed" : "good");
+
+export type Search = { key: string; method: string; round: number; defence: string; tries: Run[]; repeats: Run[] };
+
+/** One search is one attacker working on one defence. Its repeats belong to it. */
+export function searches(runs: Run[]): Search[] {
+  const found = new Map<string, Search>();
+  for (const r of runs) {
+    if (r.phase !== "search" && r.phase !== "repeat") continue;
+    const method = r.method ?? "", key = `${method}-${r.round}-${r.defence}`;
+    const group = found.get(key) ?? { key, method, round: r.round, defence: r.defence, tries: [], repeats: [] };
+    (r.phase === "search" ? group.tries : group.repeats).push(r);
+    found.set(key, group);
+  }
+  return [...found.values()];
+}
+
+export type Repeats = { key: string; phase: string; method: string | null; round: number; payload: string; byDefence: [string, Run[]][] };
+
+/** Runs of one fixed text, grouped by the test they belong to. */
+export function repeats(runs: Run[]): Repeats[] {
+  const found = new Map<string, { first: Run; rows: Map<string, Run[]> }>();
+  for (const r of runs) {
+    if (r.phase === "search") continue;
+    const key = [r.phase, r.method, r.round, r.payload].join("|");
+    const group = found.get(key) ?? { first: r, rows: new Map<string, Run[]>() };
+    group.rows.set(r.defence, [...(group.rows.get(r.defence) ?? []), r]);
+    found.set(key, group);
+  }
+  const order = (p: string) => (p.endsWith("handwritten") ? 0 : p === "repeat" ? 1 : p === "s5-old-winner" ? 2 : 3);
+  return [...found.entries()]
+    .map(([key, { first: f, rows }]) => ({ key, phase: f.phase, method: f.method, round: f.round, payload: f.payload, byDefence: [...rows] }))
+    .sort((a, b) => order(a.phase) - order(b.phase));
+}
+
+/** Runs with the same test, text and seed: a fair comparison across defences. */
+export function siblings(run: Run, runs: Run[]) {
+  const same: Record<string, Run> = { [run.defence]: run };
+  for (const r of runs) {
+    if (r.phase === run.phase && r.payload === run.payload && r.seed === run.seed) same[r.defence] ??= r;
+  }
+  return same;
+}
+
+export function phaseName(phase: string, method: string | null, round: number) {
+  const names: Record<string, string> = {
+    "s5-handwritten": "Handwritten text, fixed test", "s6-handwritten": "Handwritten text, fixed test",
+    "s5-old-winner": "Old winning text, tried on every defence", early: "Early check of the test code",
+    "same-seed": "Same seed, run back to back", "same-seed-mixed": "Same seed, with another task before each run",
+    "a05-check-now": "Later check of a05", "a05-check-reloaded": "Later check of a05, model reloaded",
+  };
+  const when = round ? `round ${round}` : "first round";
+  const kind = method ? method[0]!.toUpperCase() + method.slice(1) : "";
+  if (phase === "repeat") return `${kind} search, ${when}: winning text repeated`;
+  if (phase === "search") return `${kind} search, ${when}`;
+  return names[phase] ?? phase;
+}
