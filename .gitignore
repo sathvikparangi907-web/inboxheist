@@ -3,3 +3,5 @@ __pycache__/
 .env
 GUIDE.md
 results/demo_runs.jsonl
+frontend/node_modules/
+frontend/dist/
