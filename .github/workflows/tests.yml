@@ -1,0 +1,17 @@
+name: Tests
+on: push
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Every test uses a stand-in for the model, so Ollama is not needed.
+      - run: python -m unittest

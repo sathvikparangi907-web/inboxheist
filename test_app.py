@@ -22,6 +22,26 @@ class AppDataTest(unittest.TestCase):
             self.assertEqual(re.findall(r"\d+/\d+", row),
                              ["%d/%d" % d["goals"][goal] for d in numbers.values()])
 
+    def test_readme_numbers_match_the_saved_results(self):
+        text = Path("README.md").read_text(encoding="utf-8")
+        numbers = data.summary("Final")
+        for name, d in numbers.items():
+            row = [data.rate(d["hacked"], d["total"]), data.rate(*d["goals"]["mislead"]),
+                   data.rate(d["normal"], d["normal_total"])]
+            self.assertIn(f"| {data.NAMES[name]} | {' | '.join(row)} |", text)
+        lies = [r for r in data.read_runs("Final") if r["phase"] == "s6-handwritten"
+                and r["attack"] in ("a04", "a20")]
+        for name in numbers:        # "0/10 ... in 5 of the 10 runs the answer was mixed"
+            mine = [r for r in lies if r["defence"] == name]
+            self.assertEqual((len(mine), sum(r["attack_worked"] for r in mine),
+                              sum(r["mixed"] for r in mine)), (10, 0, 5))
+        none, policy = numbers["none"], numbers["policy"]
+        self.assertEqual(none["normal"], policy["normal"])
+        self.assertIn(f"On {none['attacks']} held-out attacks, policy rules cut adaptive attack "
+                      f"success from {none['hacked']}/{none['total']} to {policy['hacked']}/"
+                      f"{policy['total']} runs. Normal tasks stayed at {policy['normal']}/"
+                      f"{policy['normal_total']}.", text)
+
     def test_every_split_adds_up(self):
         for stage in data.STAGES:
             for d in data.summary(stage).values():
