@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleX, LoaderCircle, type LucideIcon, Unplug } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, LoaderCircle, SearchX, type LucideIcon, Unplug } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Verdict } from "./data";
 
@@ -81,6 +81,10 @@ export function StageTag({ stage }: { stage: string }) {
       {stage}
     </Tag>
   );
+}
+
+export function NoRun() {
+  return <Message icon={SearchX} title="No saved run">This attack was never tested with this defence, so there is no result to show.</Message>;
 }
 
 /** Loading and error screens for one attack's runs. */

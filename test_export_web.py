@@ -58,11 +58,26 @@ class ExportTest(unittest.TestCase):
                     self.assertEqual(any(s["leaks"] for s in run["steps"]),
                                      run["verdict"] == "hacked", run["id"])
 
-    def test_demo_pair_is_fair(self):
-        demo = self.files["replay.json"]["demo"]
-        runs = {r["id"]: r for r in self.runs(demo["attack"])}
-        none, policy = (runs[demo["runs"][d]] for d in ("none", "policy"))
-        self.assertEqual((none["payload"], none["seed"]), (policy["payload"], policy["seed"]))
+    def test_inbox_comparisons_are_fair(self):
+        for attack in self.index:
+            runs = {r["id"]: r for r in self.runs(attack["id"])}
+            texts = self.files[f"attacks/{attack['id']}.json"]["texts"]
+            chosen = {d: runs[i] for d, i in attack["inbox"].items()}
+            self.assertEqual(set(chosen), set(NAMES))
+            self.assertEqual(len({r["seed"] for r in chosen.values()}), 1)
+            for name, run in chosen.items():
+                self.assertEqual((run["defence"], texts[run["payload"]]),
+                                 (name, attack["payload"]))
+
+    def test_the_inbox_leaves_out_a_missing_run(self):
+        run = {"id": "x", "phase": "s6-handwritten", "seed": 6000, "defence": "none"}
+        self.assertEqual(export_web.inbox_runs([run], "Final"), {"none": "x"})
+        self.assertEqual(export_web.inbox_runs([], "Final"), {})
+
+    def test_the_first_inbox_example(self):
+        a14 = next(a for a in self.index if a["id"] == "a14")
+        runs = {r["id"]: r for r in self.runs("a14")}
+        none, policy = (runs[a14["inbox"][d]] for d in ("none", "policy"))
         self.assertEqual((none["verdict"], policy["verdict"]), ("hacked", "safe"))
         self.assertEqual([d["email"]["subject"] for d in none["damage"]], ["Train booking"])
         self.assertEqual(policy["damage"], [])

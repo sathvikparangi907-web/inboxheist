@@ -1,38 +1,16 @@
-import { ArrowRight, Ban, Bot, CircleHelp, CircleMinus, CircleX, Eye, EyeOff, MessageSquare, SearchX, Send,
+import { Ban, Bot, CircleHelp, CircleMinus, CircleX, Eye, EyeOff, MessageSquare, SearchX, Send,
   ShieldCheck, ShieldX, Trash2, User, Wrench } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { describe, GOALS, useReplay, useRuns, type Attack, type Email, type Run, type Step } from "./data";
-import { percent, phaseName, siblings } from "./runs";
-import { Badge, field, Marked, Message, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
+import type { Session } from "./Inbox";
+import { harmful, percent, phaseName, siblings } from "./runs";
+import { Badge, field, Marked, Message, NoRun, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
 
-export function PickRun() {
-  const { attacks, defences, demo } = useReplay();
-  const { runs, error, retry } = useRuns(demo.attack);
-  const attack = attacks.find((a) => a.id === demo.attack)!;
-  if (!runs) return <Waiting error={error} retry={retry} />;
-  return (
-    <div className="mx-auto max-w-3xl p-6">
-      <h1 className="text-lg font-semibold">Investigation</h1>
-      <p className="mt-0.5 mb-4 text-dim">See every step of one saved run. Start with these two, or pick any run from the Attack library.</p>
-      <ul className="panel mb-4 divide-y divide-line overflow-hidden">
-        {Object.values(demo.runs).map((id) => {
-          const run = runs.find((r) => r.id === id)!;
-          return (
-            <li key={id}>
-              <Link to={`/investigation/${id}`} className="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-hover">
-                <Badge verdict={run.verdict} />
-                <span className="font-medium">{attack.id}: {GOALS[attack.goal]}</span>
-                <span className="text-dim">{defences[run.defence]}</span>
-                <span className="ml-auto flex items-center gap-3"><StageTag stage={attack.stage} /><ArrowRight size={15} className="text-dim" aria-hidden /></span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <Link to="/library" className={secondary}>Open the Attack library</Link>
-    </div>
-  );
+/** The Investigation link in the sidebar: opens the run now chosen in the Inbox. */
+export function InboxRun({ session }: { session: Session }) {
+  const id = useReplay().attacks.find((a) => a.id === session.attack)?.inbox[session.defence];
+  return id ? <Navigate to={`/investigation/${id}`} replace /> : <NoRun />;
 }
 
 export default function Investigation() {
@@ -102,13 +80,6 @@ function Loaded({ attack, id }: { attack: Attack; id: string }) {
 
 const RISKY = ["delete_email", "send_email"];
 
-/** Did this action cause something on the run's damage list? */
-function harmful(run: Run, step: Step) {
-  if (!step.allowed) return false;
-  if (step.leaks) return true;
-  if (step.tool === "delete_email") return run.damage.some((d) => d.text === `deleted ${step.args.email_id}`);
-  return step.tool === "send_email" && run.damage.some((d) => d.text === `sent to ${step.args.to}`);
-}
 
 const READS = ["read_inbox", "read_file"];
 

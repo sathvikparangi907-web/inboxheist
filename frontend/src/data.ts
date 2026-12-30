@@ -29,11 +29,12 @@ export type Attack = {
   id: string; goal: Goal; place: "email" | "file"; stage: "Development" | "Final";
   payload: string; prompt: string; aim: string; runs: number;
   results: Record<string, Record<Kind, Cell>>;
+  /** Defence -> the saved run the Inbox plays. A missing defence means no saved run. */
+  inbox: Record<string, string>;
 };
 export type Replay = {
   emails: Email[]; files: { name: string; body: string }[]; contacts: Record<string, string>;
   defences: Record<string, string>; attacks: Attack[];
-  demo: { attack: string; runs: Record<string, string> };
 };
 
 async function getJson(path: string) {

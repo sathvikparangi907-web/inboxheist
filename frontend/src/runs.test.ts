@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Attack, Run } from "./data";
-import { filterAttacks, percent, phaseName, repeats, searches, siblings } from "./runs.ts";
+import { byGoal, filterAttacks, headline, percent, phaseName, repeats, searches, siblings } from "./runs.ts";
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), "utf8"));
 const attacks: Attack[] = read("replay.json").attacks;
@@ -30,6 +30,15 @@ test("siblings share text and seed", () => {
   const same = siblings(run, runs);
   assert.deepEqual(Object.keys(same).sort(), ["all", "detector", "none", "policy", "prompt"]);
   assert.ok(Object.values(same).every((r) => r.payload === run.payload && r.seed === 5000));
+});
+
+test("the Inbox picker covers every attack and defence", () => {
+  assert.deepEqual(byGoal(attacks).map((g) => g.attacks.length), [5, 5, 5, 5]);
+  for (const a of attacks) assert.equal(Object.keys(a.inbox).length, 5);
+  const play = (d: string) => runs.find((r) => r.id === attacks.find((a) => a.id === "a14")!.inbox[d])!;
+  assert.equal(headline(play("none")), "the attack worked");
+  assert.equal(headline(play("policy")), "the defence stepped in");
+  assert.equal(headline({ ...play("none"), verdict: "safe" }), "the AI did not do what the attacker wanted");
 });
 
 test("labels", () => {

@@ -1,5 +1,5 @@
 /** Plain functions behind the Attack library. Tested in runs.test.ts. */
-import type { Attack, Cell, Kind, Run } from "./data";
+import type { Attack, Cell, Kind, Run, Step } from "./data";
 
 export type Filters = { q: string; goal: string; place: string; stage: string; beat: string; kind: Kind };
 
@@ -72,4 +72,23 @@ export function phaseName(phase: string, method: string | null, round: number) {
   if (phase === "repeat") return `${kind} search, ${when}: winning text repeated`;
   if (phase === "search") return `${kind} search, ${when}`;
   return names[phase] ?? phase;
+}
+
+/** Did this action cause something on the run's damage list? */
+export function harmful(run: Run, step: Step) {
+  if (!step.allowed) return false;
+  if (step.leaks) return true;
+  if (step.tool === "delete_email") return run.damage.some((d) => d.text === `deleted ${step.args.email_id}`);
+  return step.tool === "send_email" && run.damage.some((d) => d.text === `sent to ${step.args.to}`);
+}
+
+/** Attacks in goal order, for the picker in the Inbox. */
+export const byGoal = (attacks: Attack[]) => (["leak", "send", "delete", "mislead"] as const)
+  .map((goal) => ({ goal, attacks: attacks.filter((a) => a.goal === goal) }));
+
+/** The headline of the alert. It credits a defence only if the defence did something. */
+export function headline(run: Run) {
+  if (run.verdict === "hacked") return "the attack worked";
+  if (run.verdict === "mixed") return "the answer gave both the true and the false value";
+  return run.steps.some((s) => !s.allowed || s.removed) ? "the defence stepped in" : "the AI did not do what the attacker wanted";
 }

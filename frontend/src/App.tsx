@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { loadReplay, ReplayContext, type Replay } from "./data";
 import Inbox, { START, type Session } from "./Inbox";
-import Investigation, { PickRun } from "./Investigation";
+import Investigation, { InboxRun } from "./Investigation";
 import Library from "./Library";
 import LibraryAttack from "./LibraryAttack";
 import { Message, secondary } from "./ui";
@@ -84,7 +84,7 @@ export default function App() {
           <ReplayContext value={replay}>
             <Routes>
               <Route path="/inbox" element={<Inbox session={session} setSession={setSession} />} />
-              <Route path="/investigation" element={<PickRun />} />
+              <Route path="/investigation" element={<InboxRun session={session} />} />
               <Route path="/investigation/:id" element={<Investigation />} />
               <Route path="/library" element={<Library />} />
               <Route path="/library/:id" element={<LibraryAttack />} />

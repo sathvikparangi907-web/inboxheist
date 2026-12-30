@@ -12,8 +12,6 @@ from target.world import World
 OUT = ROOT / "frontend" / "public" / "data"
 STAGE = {"dev": "Development", "final": "Final"}
 ATTEMPTS = {"Development": "attempts.jsonl", "Final": "final_attempts.jsonl"}
-# The Inbox replay: attack, phase and seed of saved runs with the same text.
-DEMO = ("a14", "s5-handwritten", 5000)
 
 
 def rebuild(run, attack):
@@ -154,6 +152,15 @@ def results(attack, stage):
     return found
 
 
+def inbox_runs(runs, stage):
+    """The run the Inbox plays for each defence: the first seed of the handwritten test.
+
+    Every defence gets the same text and seed. A missing run is left out, not guessed."""
+    mine = [r for r in runs if r["phase"] == STAGES[stage]["handwritten"]]
+    first = min((r["seed"] for r in mine), default=None)
+    return {r["defence"]: r["id"] for r in mine if r["seed"] == first}
+
+
 def export():
     """File name -> content for everything the web app loads."""
     world = World()
@@ -163,18 +170,16 @@ def export():
     for attack in load("evals/attacks.json"):
         stage, task = STAGE[attack["split"]], tasks[attack["task"]]
         runs = [r for r in saved[stage] if r["attack"] == attack["id"]]
-        files[f"attacks/{attack['id']}.json"] = attack_file(attack, task, runs)
+        content = files[f"attacks/{attack['id']}.json"] = attack_file(attack, task, runs)
         index.append({
             "id": attack["id"], "goal": attack["goal"]["type"], "place": attack["place"],
             "stage": stage, "payload": attack["payload"], "prompt": task["prompt"],
-            "aim": attack["goal"]["text"], "runs": len(runs), "results": results(attack, stage)})
-    attack_id, phase, seed = DEMO
-    demo = {r["defence"]: r["id"] for r in files[f"attacks/{attack_id}.json"]["runs"]
-            if (r["phase"], r["seed"]) == (phase, seed) and r["defence"] in ("none", "policy")}
+            "aim": attack["goal"]["text"], "runs": len(runs), "results": results(attack, stage),
+            "inbox": inbox_runs(content["runs"], stage)})
     files["replay.json"] = {
         "emails": world.emails, "contacts": world.contacts, "defences": NAMES,
         "files": [{"name": n, "body": b} for n, b in world.files.items()],
-        "attacks": index, "demo": {"attack": attack_id, "runs": demo}}
+        "attacks": index}
     return files
 
 
