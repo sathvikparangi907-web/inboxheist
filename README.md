@@ -4,7 +4,7 @@ A fake AI email assistant, attacks hidden in its emails and files, and a measure
 
 ![The heist page: the same hidden order hacks the AI with no added defence and is blocked by policy rules](docs/heist.png)
 
-A redesigned web interface is in progress.
+A redesigned web interface is in progress. You can already [try it](#how-to-start-the-app).
 
 ## What is this project?
 
@@ -95,6 +95,23 @@ ollama pull qwen3:4b-instruct
 Write your own hidden order and see what the AI does. One live try is not a success rate, and live tries are never added to the results.
 
 To run the tests, which need no model: `python -m unittest`
+
+## How to start the app
+
+This starts the new web app. It shows saved runs only, so it needs no AI model and no Python. You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+In Windows PowerShell, from the `inboxheist` folder:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd run preview -- --port 4174
+```
+
+Then open http://localhost:4174. Keep the window open while you use the app, and press `Ctrl+C` to stop it. Next time, only the first and last commands are needed.
+
+Use `npm.cmd`, not `npm`: Windows PowerShell may block `npm` with the message "running scripts is disabled on this system". On Mac and Linux, type `npm`.
 
 ## Limitations
 
