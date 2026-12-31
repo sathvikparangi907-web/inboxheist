@@ -29,6 +29,22 @@ export default function LiveLab({ lab }: { lab: Lab }) {
   );
 }
 
+/** Shown on the public website instead of the Live lab. It makes no requests. */
+export function LiveLabOnline() {
+  return (
+    <Page header={<h1 className="text-lg font-semibold">Live lab</h1>}>
+      <section className="panel mx-auto w-full max-w-xl px-5 py-4">
+        <h2 className="flex items-center gap-2 font-semibold"><FlaskConical size={16} className="text-dim" aria-hidden /> Live lab runs on your own computer</h2>
+        <p className="mt-2">There you write a hidden order and a real AI reads it, with and without a defence. The AI needs your own computer, so this website only shows saved runs.</p>
+        <div className="mt-3 flex flex-wrap items-baseline gap-2">
+          <a href="https://github.com/sathvikparangi907-web/inboxheist#how-to-start-the-app" target="_blank" rel="noreferrer" className={primary}>See the setup steps</a>
+          <Link to="/inbox" className={secondary}>Watch a saved replay in the Inbox</Link>
+        </div>
+      </section>
+    </Page>
+  );
+}
+
 /** Says what is missing and the one thing to start. The Inbox needs none of it. */
 function NotReady({ lab: { status, check } }: { lab: Lab }) {
   const problem = status.data?.problem;

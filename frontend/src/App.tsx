@@ -8,11 +8,14 @@ import Defences from "./Defences";
 import Inbox, { START, type Session } from "./Inbox";
 import Investigation, { InboxRun, LiveInvestigation } from "./Investigation";
 import { useLiveLab } from "./live";
-import LiveLab from "./LiveLab";
+import LiveLab, { LiveLabOnline } from "./LiveLab";
 import Library from "./Library";
 import LibraryAttack from "./LibraryAttack";
 import MatchingRuns from "./MatchingRuns";
 import { Message, secondary } from "./ui";
+
+/** The public website: saved runs only. It has no Live lab server, so it never asks for one. */
+const ONLINE = import.meta.env.MODE === "online";
 
 // The charts library is large, so it loads only when this screen opens.
 const Analytics = lazy(() => import("./Analytics"));
@@ -95,8 +98,10 @@ export default function App() {
               <Route path="/defences/:id" element={<Defences />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/runs" element={<MatchingRuns />} />
-              <Route path="/live" element={<LiveLab lab={lab} />} />
-              <Route path="/live/:pair/:defence" element={<LiveInvestigation />} />
+              {ONLINE ? <Route path="/live/*" element={<LiveLabOnline />} /> : <>
+                <Route path="/live" element={<LiveLab lab={lab} />} />
+                <Route path="/live/:pair/:defence" element={<LiveInvestigation />} />
+              </>}
               <Route path="/about" element={<About />} />
               <Route path="*" element={<Navigate to="/inbox" replace />} />
             </Routes></Suspense>
