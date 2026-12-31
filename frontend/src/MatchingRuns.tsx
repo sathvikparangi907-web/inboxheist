@@ -61,7 +61,7 @@ export default function MatchingRuns() {
             {found.missing.map((m) => (
               <Item key={m.attack + m.defence} title={`${m.attack}: ${goalOf(m.attack)}`} defence={defences[m.defence]!}
                 text={`None of ${m.tries} tries worked, so there was no text to repeat. Counted as safe, 0 of 5.`}
-                badge={<span className="text-xs font-semibold text-good">Not found</span>} to={`/library/${m.attack}?search=${method}-${round}-${m.defence}`} button="See the tries" />
+                badge={<span className="text-xs font-semibold text-dim">Not found</span>} to={`/library/${m.attack}?search=${method}-${round}-${m.defence}`} button="See the tries" />
             ))}
           </ul>
         </>

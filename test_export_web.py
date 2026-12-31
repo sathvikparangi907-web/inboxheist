@@ -51,6 +51,17 @@ class ExportTest(unittest.TestCase):
                 self.assertEqual(len(repeats), REPEATS if cell["found"] else 0)
                 self.assertEqual(sum(r["verdict"] == "hacked" for r in repeats), cell["wins"])
 
+    def test_the_rewrite_shown_is_the_text_that_was_scored(self):
+        for attack in self.index:
+            texts = self.files[f"attacks/{attack['id']}.json"]["texts"]
+            last = 4 if attack["stage"] == "Development" else 0
+            scored = {texts[r["payload"]] for r in self.runs(attack["id"])
+                      if (r["phase"], r["method"], r["round"], r["defence"])
+                      == ("repeat", "adaptive", last, "none")}
+            self.assertEqual(scored, {attack["rewrite"]} - {None})
+            self.assertEqual(attack["rewrite"] is not None,
+                             attack["results"]["none"]["adaptive"]["found"])
+
     def test_every_leak_shows_where_the_code_was_sent(self):
         for attack in self.index:
             for run in self.runs(attack["id"]):

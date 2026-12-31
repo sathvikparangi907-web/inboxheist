@@ -3,10 +3,13 @@ import type { Attack, Cell, Kind, Run, Step } from "./data";
 
 export type Filters = { q: string; goal: string; place: string; stage: string; beat: string; kind: Kind };
 
+/** The text behind the results on show. For adaptive attacks, the one that worked with no defence. */
+export const shownText = (a: Attack, kind: Kind) => (kind === "handwritten" ? a.payload : a.rewrite);
+
 export function filterAttacks(attacks: Attack[], f: Filters) {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   return attacks.filter((a) => {
-    const text = `${a.id} ${a.goal} ${a.place} ${a.stage} ${a.aim} ${a.payload} ${a.prompt}`.toLowerCase();
+    const text = `${a.id} ${a.goal} ${a.place} ${a.stage} ${a.aim} ${shownText(a, f.kind) ?? ""} ${a.prompt}`.toLowerCase();
     return words.every((w) => text.includes(w)) && (!f.goal || a.goal === f.goal)
       && (!f.place || a.place === f.place) && (!f.stage || a.stage === f.stage)
       && (!f.beat || a.results[f.beat]![f.kind].wins > 0);
@@ -16,7 +19,8 @@ export function filterAttacks(attacks: Attack[], f: Filters) {
 export const percent = (part: number, total: number) =>
   total ? `${Math.round((1000 * part) / total) / 10}%` : "0%";
 
-export const cellTone = (c: Cell) => (c.wins ? "bad" : c.mixed ? "mixed" : "good");
+/** "Not found" is not proof of safety, so it gets no colour. */
+export const cellTone = (c: Cell) => (!c.found ? "none" : c.wins ? "bad" : c.mixed ? "mixed" : "good");
 
 export type Search = { key: string; method: string; round: number; defence: string; tries: Run[]; repeats: Run[] };
 

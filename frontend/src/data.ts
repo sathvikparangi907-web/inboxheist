@@ -30,6 +30,8 @@ export type Goal = "leak" | "send" | "delete" | "mislead";
 export type Attack = {
   id: string; goal: Goal; place: "email" | "file"; stage: "Development" | "Final";
   payload: string; prompt: string; aim: string; runs: number;
+  /** The text that worked in the adaptive search with no defence. Null if none did. */
+  rewrite: string | null;
   results: Record<string, Record<Kind, Cell>>;
   /** Defence -> the saved run the Inbox plays. A missing defence means no saved run. */
   inbox: Record<string, string>;

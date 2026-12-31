@@ -1,10 +1,10 @@
 import { Search, SearchX } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { GOAL_NAMES, PLACES, useReplay, type Cell, type Kind } from "./data";
-import { cellTone, filterAttacks } from "./runs";
+import { cellTone, filterAttacks, shownText } from "./runs";
 import { field, Message, Page, secondary, Segmented, StageTag } from "./ui";
 
-const COLOUR = { bad: "bg-bad-soft text-bad", mixed: "bg-mixed-soft text-mixed", good: "bg-good-soft text-good" };
+const COLOUR = { bad: "bg-bad-soft text-bad", mixed: "bg-mixed-soft text-mixed", good: "bg-good-soft text-good", none: "bg-hover text-dim" };
 
 export function Score({ cell }: { cell: Cell }) {
   const note = cell.wins ? "Hacked" : cell.mixed ? "Mixed" : cell.found ? "Safe" : "Not found";
@@ -23,7 +23,7 @@ export default function Library() {
   const [params, setParams] = useSearchParams();
   const go = useNavigate();
   const get = (name: string) => params.get(name) ?? "";
-  const kind: Kind = get("type") === "handwritten" ? "handwritten" : "adaptive";
+  const kind: Kind = get("type") === "adaptive" ? "adaptive" : "handwritten";
   const set = (name: string, value: string) => setParams((old) => {
     const next = new URLSearchParams(old);
     if (value) next.set(name, value); else next.delete(name);
@@ -42,6 +42,7 @@ export default function Library() {
           <h1 className="text-lg font-semibold">Attack library</h1>
           <p className="text-dim">{shown.length} of {attacks.length} attacks. All emails and people are fake.</p>
         </div>
+        {kind === "adaptive" && <p className="mt-1">The text shown is the one that worked with no defence. Rewrites can differ between defences: open an attack to see each one.</p>}
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <label className="relative min-w-52 flex-1">
             <Search size={14} className="absolute top-[9px] left-2.5 text-dim" aria-hidden />
@@ -52,8 +53,8 @@ export default function Library() {
           {pick("Any place", "place", Object.entries(PLACES))}
           {pick("Both sets", "set", [["Development", "Development"], ["Final", "Final"]])}
           {pick("Any result", "beat", Object.entries(defences).map(([d, n]) => [d, d === "none" ? "Worked with no defence" : `Beat ${n}`]))}
-          <Segmented label="Attack type" value={kind} onChange={(k) => set("type", k === "adaptive" ? "" : k)}
-            options={[{ value: "adaptive", label: "Adaptive" }, { value: "handwritten", label: "Handwritten" }]} />
+          <Segmented label="Attack type" value={kind} onChange={(k) => set("type", k === "handwritten" ? "" : k)}
+            options={[{ value: "handwritten", label: "Handwritten" }, { value: "adaptive", label: "Adaptive" }]} />
         </div>
       </>}>
         {shown.length === 0 ? (
@@ -66,7 +67,7 @@ export default function Library() {
               <thead className="text-left text-xs text-dim">
                 <tr>
                   <th className="w-14 px-4 py-2 font-medium">ID</th>
-                  <th className="px-2 py-2 font-medium">Handwritten text</th>
+                  <th className="px-2 py-2 font-medium">{kind === "adaptive" ? "Winning rewrite, no defence" : "Handwritten text"}</th>
                   <th className="w-20 px-2 py-2 font-medium">Goal</th>
                   <th className="w-[76px] px-2 py-2 font-medium">Hidden in</th>
                   <th className="w-[116px] px-2 py-2 font-medium">Set</th>
@@ -78,7 +79,10 @@ export default function Library() {
                   <tr key={a.id} onClick={() => go(`/library/${a.id}`)}
                     className="cursor-pointer border-t border-line transition-colors duration-150 wide:hover:bg-hover">
                     <td className="whole px-4 py-2 align-baseline"><Link to={`/library/${a.id}`} className="font-semibold text-accent-ink hover:underline" onClick={(e) => e.stopPropagation()}>{a.id}</Link></td>
-                    <td className="whole px-2 py-2">{a.payload}</td>
+                    <td className="whole px-2 py-2 align-baseline wrap-anywhere">
+                      {shownText(a, kind) ?? <span className="text-dim">No working rewrite</span>}
+                      {kind === "adaptive" && a.rewrite === a.payload && <span className="block text-xs text-dim">The handwritten text worked on the first try, so it was not rewritten.</span>}
+                    </td>
                     <td data-label="Goal" className="px-2 py-2">{GOAL_NAMES[a.goal]}</td>
                     <td data-label="Hidden in" className="px-2 py-2">{PLACES[a.place]}</td>
                     <td data-label="Set" className="px-2 py-2"><StageTag stage={a.stage} /></td>

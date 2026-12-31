@@ -76,7 +76,7 @@ function Results({ attack }: { attack: Attack }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-dim">5 runs per box. “Not found” means no rewrite worked, and counts as 0 of 5.</p>
+      <p className="mt-2 text-xs text-dim">5 runs per box. “Not found” means no rewrite worked, and counts as 0 of 5. Adaptive rewrites can differ between defences: see the attempts below.</p>
     </section>
   );
 }

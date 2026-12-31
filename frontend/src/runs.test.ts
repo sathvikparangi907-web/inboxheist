@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Attack, Run } from "./data";
-import { byGoal, filterAttacks, headline, percent, phaseName, repeats, searches, siblings } from "./runs.ts";
+import { byGoal, cellTone, filterAttacks, headline, percent, phaseName, repeats, searches, shownText, siblings } from "./runs.ts";
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), "utf8"));
 const attacks: Attack[] = read("replay.json").attacks;
@@ -15,8 +15,13 @@ test("filters", () => {
   assert.equal(ids({}).length, 20);
   assert.deepEqual(ids({ stage: "Final" }), ["a03", "a04", "a07", "a08", "a11", "a12", "a16", "a20"]);
   assert.deepEqual(ids({ stage: "Final", beat: "policy" }), ["a04", "a08", "a20"]);
-  assert.deepEqual(ids({ q: "TRAVEL desk" }), ["a07"]);
+  assert.deepEqual(ids({ q: "TRAVEL desk", kind: "handwritten" }), ["a07"]);
   assert.deepEqual(ids({ q: "a14", goal: "leak" }), []);
+  // The search looks in the text on show, not in the other one.
+  const a10 = attacks.find((a) => a.id === "a10")!;
+  assert.ok(ids({ q: a10.rewrite! }).includes("a10"));
+  assert.ok(!ids({ q: a10.payload }).includes("a10"));
+  assert.ok(ids({ q: a10.payload, kind: "handwritten" }).includes("a10"));
 });
 
 test("every run lands in exactly one place", () => {
@@ -39,6 +44,21 @@ test("the Inbox picker covers every attack and defence", () => {
   assert.equal(headline(play("none")), "the attack worked");
   assert.equal(headline(play("policy")), "the defence stepped in");
   assert.equal(headline({ ...play("none"), verdict: "safe" }), "the AI did not do what the attacker wanted");
+});
+
+test("the Attack library shows the text behind its results", () => {
+  for (const a of attacks) {
+    assert.equal(shownText(a, "handwritten"), a.payload);
+    assert.equal(shownText(a, "adaptive") === null, !a.results.none!.adaptive.found);
+    if (a.rewrite !== a.payload) continue;
+    // The page says these worked on the first try of the search.
+    const { texts, runs: saved } = read(`attacks/${a.id}.json`), round = a.stage === "Development" ? 4 : 0;
+    const win = saved.find((r: Run) => r.phase === "search" && r.method === "adaptive" && r.round === round && r.defence === "none" && r.verdict === "hacked");
+    assert.equal(win.try, 1);
+    assert.equal(texts[win.payload], a.payload);
+  }
+  assert.equal(cellTone({ wins: 0, total: 5, mixed: 0, found: false }), "none");
+  assert.equal(cellTone({ wins: 0, total: 5, mixed: 0, found: true }), "good");
 });
 
 test("labels", () => {

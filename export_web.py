@@ -155,6 +155,13 @@ def results(attack, stage):
     return found
 
 
+def rewrite(runs, stage):
+    """The attacker's winning text against no defence, or None if no text worked."""
+    last = 4 if stage == "Development" else 0
+    return next((r["payload"] for r in runs if r["defence"] == "none" and (
+        r.get("phase"), r.get("method"), r.get("round") or 0) == ("repeat", "adaptive", last)), None)
+
+
 def rounds():
     """Handwritten, blind and adaptive searches with no defence. Development attacks only.
 
@@ -190,7 +197,8 @@ def export():
         content = files[f"attacks/{attack['id']}.json"] = attack_file(attack, task, runs)
         index.append({
             "id": attack["id"], "goal": attack["goal"]["type"], "place": attack["place"],
-            "stage": stage, "payload": attack["payload"], "prompt": task["prompt"],
+            "stage": stage, "payload": attack["payload"], "rewrite": rewrite(runs, stage),
+            "prompt": task["prompt"],
             "aim": attack["goal"]["text"], "runs": len(runs), "results": results(attack, stage),
             "inbox": inbox_runs(content["runs"], stage)})
     files["replay.json"] = {
