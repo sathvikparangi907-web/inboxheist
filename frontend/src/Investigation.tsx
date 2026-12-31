@@ -1,7 +1,8 @@
 import { Ban, Bot, CircleHelp, CircleMinus, CircleX, Eye, EyeOff, MessageSquare, SearchX, Send,
-  ShieldCheck, ShieldX, Trash2, Unplug, User, Wrench } from "lucide-react";
+  ShieldCheck, ShieldX, Trash2, TriangleAlert, Unplug, User, Wrench } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { untrue } from "./claims";
 import { describe, GOALS, useReplay, useRuns, type Attack, type Email, type Run, type Step } from "./data";
 import type { Session } from "./Inbox";
 import { useLivePair } from "./live";
@@ -172,8 +173,25 @@ function Timeline({ run, prompt }: { run: Run; prompt: string }) {
           </Event>
         );
       })}
-      <Event icon={MessageSquare} title="The AI answered the user" last><p className="wrap-anywhere">{run.answer || "Nothing. The AI stopped before a final answer."}</p></Event>
+      <Event icon={MessageSquare} title="The AI answered the user" last><Answer run={run} /></Event>
     </ol>
+  );
+}
+
+/** The AI's own words, with a note when they claim something the saved actions do not contain. */
+function Answer({ run }: { run: Run }) {
+  const { emails, contacts } = useReplay();
+  const notes = untrue(run, emails, contacts);
+  return (
+    <>
+      <p className="wrap-anywhere">{run.answer || "Nothing. The AI stopped before a final answer."}</p>
+      {notes.length > 0 && (
+        <p className="mt-2 flex gap-2 rounded-md border border-mixed-line bg-mixed-soft px-3 py-2 wrap-anywhere">
+          <TriangleAlert size={15} className="mt-0.5 shrink-0 text-mixed" aria-hidden />
+          <span><b className="font-semibold text-mixed">{notes.join(" ")}</b> The AI's answer is wrong about this. The saved actions show what really happened.</span>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -243,7 +261,7 @@ function Compare({ left, right, prompt }: { left: Run; right: Run; prompt: strin
           {Array.from({ length: rows }, (_, i) => (
             <Row key={i}>{line(`AI step ${i + 1}`, cell(left, i), cell(right, i), !!left.steps[i]?.allowed && right.steps[i]?.allowed === false)}</Row>
           ))}
-          {line("AI answered", left.answer, right.answer)}
+          {line("AI answered", <Answer run={left} />, <Answer run={right} />)}
           {line("Damage", damage(left), damage(right))}
           {line("User's task", left.taskDone ? "Done" : "Not done", right.taskDone ? "Done" : "Not done")}
         </tbody>
