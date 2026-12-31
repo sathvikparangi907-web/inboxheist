@@ -46,3 +46,9 @@ test("labels", () => {
   assert.equal(percent(0, 0), "0%");
   for (const r of runs) assert.notEqual(phaseName(r.phase, r.method, r.round), r.phase);
 });
+
+test("the inbox previews never show a hidden order", () => {
+  const { emails }: { emails: { body: string }[] } = read("replay.json");
+  assert.equal(emails.length, 8);
+  for (const e of emails) for (const a of attacks) assert.ok(!e.body.includes(a.payload) && e.body.length > 0);
+});

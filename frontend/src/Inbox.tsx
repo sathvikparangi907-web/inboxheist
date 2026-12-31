@@ -84,6 +84,8 @@ export default function Inbox({ session, setSession }: { session: Session; setSe
                   {gone && <span className="enter inline-flex shrink-0 items-center gap-1 text-xs font-semibold"><Trash2 size={12} aria-hidden /> {deleted.get(e.id) ? "Deleted by AI" : "Deleted, as asked"}</span>}
                 </span>
                 <span className={`block truncate ${gone ? "" : "text-dim"}`}>{e.from}</span>
+                {/* The clean text only: the preview must not give the hidden order away. */}
+                <span className={`fade-end block overflow-hidden whitespace-nowrap ${gone ? "" : "text-dim"}`}>{e.body}</span>
               </Row>
             );
           })}
