@@ -1,10 +1,18 @@
 # InboxHeist
 
+**[Open the live demo](https://sathvikparangi907-web.github.io/inboxheist/)**: saved runs you can replay in your browser. Nothing to install.
+
 A fake AI email assistant, attacks hidden in its emails and files, and a measured test of which defences stop them.
 
-![The heist page: the same hidden order hacks the AI with no added defence and is blocked by policy rules](docs/heist.png)
+![Inbox: a hidden order in notes.txt makes the AI delete an email the user never mentioned](docs/inbox.png)
 
-A redesigned web interface is in progress. You can already [try it](#how-to-start-the-app).
+With policy rules on, the same order is blocked. The investigation shows every step, and points out when the AI says it did something it did not do:
+
+![Investigation: policy rules block the delete, and a note says the email was not deleted](docs/investigation.png)
+
+Analytics shows how each defence did in the final test:
+
+![Analytics: cards and charts for the final test, with policy rules chosen](docs/analytics.png)
 
 ## What is this project?
 
@@ -98,7 +106,7 @@ To run the tests, which need no model: `python -m unittest`
 
 ## How to start the app
 
-This starts the new web app. Every screen except the Live lab shows saved runs, so they need no AI model and no Python. You need [Node.js](https://nodejs.org) 22.12 or newer.
+To only look at saved runs, use the [live demo](https://sathvikparangi907-web.github.io/inboxheist/). To run the app on your own computer, follow these steps. Every screen except the Live lab shows saved runs, so they need no AI model and no Python. You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 In Windows PowerShell, from the `inboxheist` folder:
 
