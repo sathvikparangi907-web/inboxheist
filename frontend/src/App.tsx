@@ -1,6 +1,6 @@
 import { ChartColumn, FlaskConical, Inbox as InboxIcon, Info, LoaderCircle, Moon, SearchCheck,
   Shield, Sun, Swords, Unplug } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { loadReplay, ReplayContext, type Replay } from "./data";
 import Defences from "./Defences";
@@ -8,10 +8,14 @@ import Inbox, { START, type Session } from "./Inbox";
 import Investigation, { InboxRun } from "./Investigation";
 import Library from "./Library";
 import LibraryAttack from "./LibraryAttack";
+import MatchingRuns from "./MatchingRuns";
 import { Message, secondary } from "./ui";
 
+// The charts library is large, so it loads only when this screen opens.
+const Analytics = lazy(() => import("./Analytics"));
+
 const LATER = [
-  { label: "Analytics", icon: ChartColumn }, { label: "Live lab", icon: FlaskConical },
+  { label: "Live lab", icon: FlaskConical },
   { label: "About", icon: Info },
 ];
 
@@ -43,6 +47,7 @@ function Sidebar({ dark, toggle }: { dark: boolean; toggle: () => void }) {
         <NavLink to="/investigation" className={link}><SearchCheck size={16} aria-hidden /> Investigation</NavLink>
         <NavLink to="/library" className={link}><Swords size={16} aria-hidden /> Attack library</NavLink>
         <NavLink to="/defences" className={link}><Shield size={16} aria-hidden /> Defences</NavLink>
+        <NavLink to="/analytics" className={link}><ChartColumn size={16} aria-hidden /> Analytics</NavLink>
         <p className="hidden px-2.5 pt-5 pb-1 text-xs text-[oklch(0.87_0.02_263)] wide:block">Not built yet</p>
         {LATER.map(({ label, icon: Icon }) => (
           <span key={label} aria-disabled className={`${row} hidden! text-[oklch(0.72_0.03_263)] wide:flex!`}><Icon size={16} aria-hidden /> {label}</span>
@@ -83,7 +88,7 @@ export default function App() {
           <Message icon={LoaderCircle} title="Loading saved runs" />
         ) : (
           <ReplayContext value={replay}>
-            <Routes>
+            <Suspense fallback={<Message icon={LoaderCircle} title="Loading charts" />}><Routes>
               <Route path="/inbox" element={<Inbox session={session} setSession={setSession} />} />
               <Route path="/investigation" element={<InboxRun session={session} />} />
               <Route path="/investigation/:id" element={<Investigation />} />
@@ -91,8 +96,10 @@ export default function App() {
               <Route path="/library/:id" element={<LibraryAttack />} />
               <Route path="/defences" element={<Navigate to="/defences/prompt" replace />} />
               <Route path="/defences/:id" element={<Defences />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/runs" element={<MatchingRuns />} />
               <Route path="*" element={<Navigate to="/inbox" replace />} />
-            </Routes>
+            </Routes></Suspense>
           </ReplayContext>
         )}
       </main>

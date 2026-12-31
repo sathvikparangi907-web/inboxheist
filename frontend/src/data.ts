@@ -23,6 +23,7 @@ export type Run = {
   payload: string; answer: string; steps: Step[];
   damage: { text: string; kind: string; email: Email | null }[]; rules: Rule[];
 };
+export type Method = "handwritten" | "blind" | "adaptive";
 export type Cell = { wins: number; total: number; mixed: number; found: boolean };
 export type Goal = "leak" | "send" | "delete" | "mislead";
 export type Attack = {
@@ -49,7 +50,7 @@ export type DefencePage = {
 };
 export type Replay = {
   emails: Email[]; files: { name: string; body: string }[]; contacts: Record<string, string>;
-  defences: Record<string, string>; attacks: Attack[]; pages: Record<string, DefencePage>;
+  defences: Record<string, string>; attacks: Attack[]; rounds: Partial<Record<Method, Record<string, Cell>>>[]; pages: Record<string, DefencePage>;
 };
 
 async function getJson(path: string) {
@@ -69,12 +70,17 @@ async function loadRuns(id: string): Promise<Run[]> {
 }
 
 /** Every saved run of one attack, loaded when it is first needed. */
-export function useRuns(id: string) {
+export const useRuns = (id: string) => useLoaded(id, loadRuns);
+/** The same for several attacks at once. */
+export const useManyRuns = (ids: string[]) =>
+  useLoaded(ids.join(), (key) => Promise.all(key.split(",").map(loadRuns)).then((all) => all.flat()));
+
+function useLoaded(id: string, load: (id: string) => Promise<Run[]>) {
   const [state, setState] = useState<{ id: string; runs?: Run[]; error?: string }>({ id });
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    if (!files.has(id)) files.set(id, loadRuns(id));
+    if (!files.has(id)) files.set(id, load(id));
     files.get(id)!.then((runs) => live && setState({ id, runs }), (e: Error) => {
       files.delete(id);
       if (live) setState({ id, error: e.message });

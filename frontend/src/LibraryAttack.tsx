@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { GOALS, useReplay, useRuns, type Attack, type Run } from "./data";
 import { percent, phaseName, repeats, searches } from "./runs";
 import { Score } from "./Library";
@@ -92,7 +92,8 @@ function Attempts({ attack, runs }: { attack: Attack; runs: Run[] }) {
   const { defences } = useReplay();
   const all = searches(runs);
   const last = Math.max(...all.filter((s) => s.method === "adaptive").map((s) => s.round));
-  const [key, setKey] = useState(`adaptive-${last}-none`);
+  const [query] = useSearchParams();
+  const [key, setKey] = useState(query.get("search") ?? `adaptive-${last}-none`);
   const search = all.find((s) => s.key === key) ?? all[0]!;
   const won = (s: typeof search) => s.tries.find((r) => r.verdict === "hacked");
   const winner = won(search);

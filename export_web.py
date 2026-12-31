@@ -153,6 +153,20 @@ def results(attack, stage):
     return found
 
 
+def rounds():
+    """Handwritten, blind and adaptive searches with no defence. Development attacks only.
+
+    The first search tried all three. Blind and adaptive were then repeated 3 times."""
+    result = []
+    for number in range(4):
+        methods = ["blind", "adaptive"] if number else ["handwritten", "blind", "adaptive"]
+        end = f"_r{number}" if number else ""
+        result.append({m: {a["id"]: {"wins": a["repeat_wins"], "total": REPEATS,
+                                     "mixed": a["repeat_mixed"], "found": a["found"]}
+                           for a in load(f"results/{m}_none_dev{end}.json")} for m in methods})
+    return result
+
+
 def inbox_runs(runs, stage):
     """The run the Inbox plays for each defence: the first seed of the handwritten test.
 
@@ -180,7 +194,7 @@ def export():
     files["replay.json"] = {
         "emails": world.emails, "contacts": world.contacts, "defences": NAMES,
         "files": [{"name": n, "body": b} for n, b in world.files.items()],
-        "attacks": index,
+        "attacks": index, "rounds": rounds(),
         "pages": pages(index, {a["id"]: files[f"attacks/{a['id']}.json"]["runs"] for a in index},
                        world.contacts.values())}
     return files

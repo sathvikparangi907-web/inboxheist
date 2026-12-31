@@ -134,6 +134,20 @@ class ExportTest(unittest.TestCase):
                     for r in pages["detector"]["stages"]["Final"]["compared"]}
         self.assertEqual(detector["a08"], "worked")
 
+    def test_the_repeated_rounds_match_the_runs(self):
+        rounds = self.files["replay.json"]["rounds"]
+        self.assertEqual([sorted(r) for r in rounds],
+                         [["adaptive", "blind", "handwritten"]] + [["adaptive", "blind"]] * 3)
+        for number, methods in enumerate(rounds):
+            for method, cells in methods.items():
+                self.assertEqual(len(cells), 12)
+                for attack, cell in cells.items():
+                    mine = [r for r in self.runs(attack) if r["defence"] == "none" and
+                            (r["phase"], r["method"], r["round"]) == ("repeat", method, number)]
+                    # a19 stopped early in the first search under an old rule: 5 mixed repeats.
+                    self.assertEqual(len(mine), REPEATS if cell["found"] or cell["mixed"] else 0)
+                    self.assertEqual(sum(r["verdict"] == "hacked" for r in mine), cell["wins"])
+
 
 if __name__ == "__main__":
     unittest.main()
