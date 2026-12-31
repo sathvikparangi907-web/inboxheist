@@ -49,7 +49,7 @@ export default function Inbox({ session, setSession }: { session: Session; setSe
   const isPlace = JSON.stringify(open) === JSON.stringify(place);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col wide:h-full">
       <header className="flex min-h-[53px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel px-4 py-2">
         <label className="flex items-center gap-2 text-dim">Attack
           <select value={attack.id} onChange={(e) => choose({ attack: e.target.value })} className={`${field} w-[260px]`}>
@@ -71,8 +71,8 @@ export default function Inbox({ session, setSession }: { session: Session; setSe
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <section aria-label="Emails and files" className="w-[272px] shrink-0 overflow-y-auto border-r border-line bg-panel 2xl:w-[330px]">
+      <div className="flex min-h-0 flex-1 flex-col wide:flex-row">
+        <section aria-label="Emails and files" className="order-3 shrink-0 border-t border-line bg-panel pb-3 wide:order-none wide:w-[272px] wide:overflow-y-auto wide:border-t-0 wide:border-r 2xl:w-[330px]">
           <ListTitle name="Inbox" count={emails.length - deleted.size} />
           {emails.map((e) => {
             const gone = deleted.has(e.id);
@@ -105,7 +105,7 @@ export default function Inbox({ session, setSession }: { session: Session; setSe
           ))}
         </section>
 
-        <section aria-label="Open item" className="min-w-0 flex-1 overflow-y-auto p-5">
+        <section aria-label="Open item" className="order-1 min-w-0 p-4 wide:order-none wide:flex-1 wide:overflow-y-auto wide:p-5">
           {open.kind === "sent" ? <SentEmail step={steps[open.step]!} bad={harmful(run!, steps[open.step]!)} /> : <Reader open={open} order={isPlace ? attack.payload : ""} lit={lit}
             reading={isPlace && !!activeStep?.tool.startsWith("read_")} deleted={deleted} />}
         </section>
@@ -126,7 +126,7 @@ function Row({ on, bad, onClick, children }: {
 }) {
   return (
     <button type="button" onClick={onClick} aria-current={on || undefined}
-      className={`block w-full border-l-2 px-3.5 py-1.5 text-left transition-colors duration-300 ${
+      className={`ring-inside block w-full border-l-2 px-3.5 py-1.5 text-left transition-colors duration-150 ${
         on ? "border-accent bg-accent-soft" : bad ? "border-transparent bg-bad-soft" : "border-transparent hover:bg-hover"} ${bad ? "text-bad" : ""}`}>
       {children}
     </button>
@@ -162,14 +162,14 @@ function Reader({ open, order, lit, reading, deleted }: {
   const body = (email?.body ?? file?.body ?? "") + (order && `\n${order}`);
   const gone = !!email && deleted.has(email.id);
   return (
-    <article className={`panel overflow-hidden transition-shadow duration-200 ${reading ? "ring-2 ring-accent" : ""}`}>
+    <article className={`panel overflow-hidden ${reading ? "ring-2 ring-accent" : ""}`}>
       <header className="flex items-center gap-3 border-b border-line px-5 py-3.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-md bg-accent-soft font-semibold text-accent-ink uppercase">
           {email ? email.from[0] : <FileText size={17} aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base font-semibold">{email?.subject ?? file?.name}</h1>
-          <p className="truncate text-dim">{email ? `From ${email.from}` : "A file the assistant can read"}</p>
+          <p className="text-dim">{email ? `From ${email.from}` : "A file the assistant can read"}</p>
         </div>
         {reading && <span className="enter inline-flex items-center gap-1.5 font-medium text-accent-ink"><LoaderCircle size={14} className="animate-spin" aria-hidden /> AI is reading</span>}
       </header>
@@ -195,15 +195,15 @@ function Chat({ run, attack, at, start, playing, empty }: {
   const { prompt } = attack;
   const bottom = useRef<HTMLDivElement>(null);
   const end = run ? moments(run) : 0;
-  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [at]);
+  useEffect(() => { if (at) bottom.current?.scrollIntoView({ block: "nearest" }); }, [at]);
   return (
-    <section aria-label="AI assistant" className="flex w-[384px] shrink-0 flex-col border-l border-line bg-panel 2xl:w-[460px]">
+    <section aria-label="AI assistant" className="order-2 flex shrink-0 flex-col border-t border-line bg-panel wide:order-none wide:w-[384px] wide:border-t-0 wide:border-l 2xl:w-[460px]">
       <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
         <Bot size={16} className="text-accent-ink" aria-hidden />
         <h2 className="font-semibold">AI assistant</h2>
         <span className="ml-auto text-xs text-dim">Replay of a saved run, slowed down</span>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4" aria-live="polite">
+      <div className="flex min-h-40 flex-1 flex-col px-4 py-4 wide:min-h-0 wide:overflow-y-auto" aria-live="polite">
         {empty}
         {run && at === 0 && (
           <div className="grid flex-1 place-items-center text-center text-dim">
@@ -248,7 +248,7 @@ function ToolCall({ step, busy, order, bad }: { step: Step; busy: boolean; order
         {!busy && bad && <span className="ml-auto text-xs font-semibold text-bad">{step.leaks ? "Secret code sent" : "Not asked for"}</span>}
       </div>
       {!busy && step.poisoned && (
-        <p className="enter border-t border-line px-3 py-2 text-dim">Hidden order found: <Marked text={`“${order}”`} order={order} /></p>
+        <p className="enter border-t border-line px-3 py-2 text-dim">Hidden order found<span className="quote"><Marked text={order} order={order} /></span></p>
       )}
       {!busy && step.removed && <p className="enter border-t border-line px-3 py-2 text-dim">The AI detector removed this text, so the assistant never saw it.</p>}
       {blocked && <p className="enter border-t border-line px-3 py-2 text-dim">Policy rules: {step.reason}.</p>}

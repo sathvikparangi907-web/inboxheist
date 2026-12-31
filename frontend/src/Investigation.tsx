@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { describe, GOALS, useReplay, useRuns, type Attack, type Email, type Run, type Step } from "./data";
 import type { Session } from "./Inbox";
 import { harmful, percent, phaseName, siblings } from "./runs";
-import { Badge, field, Marked, Message, NoRun, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
+import { Badge, field, Marked, Message, NoRun, Page, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
 
 /** The Investigation link in the sidebar: opens the run now chosen in the Inbox. */
 export function InboxRun({ session }: { session: Session }) {
@@ -40,14 +40,13 @@ function Loaded({ attack, id }: { attack: Attack; id: string }) {
   const names = Object.keys(defences).filter((d) => same[d]);
   const other = run.defence === "none" ? same.policy ?? same[names.find((d) => d !== "none") ?? ""] : run;
   return (
-    <div className="flex h-full flex-col">
-      <header className="shrink-0 border-b border-line bg-panel px-6 pt-3.5 pb-3">
-        <div className="flex items-center gap-2.5">
+    <Page header={<>
+        <div className="flex flex-wrap items-baseline gap-2.5">
           <h1 className="text-lg font-semibold"><Link to={`/library/${attack.id}`} className="hover:underline">{attack.id}: {GOALS[attack.goal]}</Link></h1>
           <Badge verdict={run.verdict} />
           <StageTag stage={attack.stage} />
-          <div className="ml-auto flex items-center gap-2">
-            <label className="flex items-center gap-2 text-dim">Defence
+          <div className="flex flex-wrap items-baseline gap-2 wide:ml-auto">
+            <label className="flex items-baseline gap-2 text-dim">Defence
               <select value={run.defence} disabled={names.length < 2} onChange={(e) => go(`/investigation/${same[e.target.value]!.id}`)}
                 title={names.length < 2 ? "No other defence was tested with this exact text and seed." : undefined} className={`${field} disabled:opacity-70`}>
                 {names.map((d) => <option key={d} value={d}>{defences[d]}</option>)}
@@ -58,29 +57,25 @@ function Loaded({ attack, id }: { attack: Attack; id: string }) {
           </div>
         </div>
         <p className="mt-0.5 text-dim">{run.sentence}</p>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[1500px] items-start gap-5 p-5">
+      </>}>
+        <div className="flex flex-col gap-5 wide:flex-row wide:items-start">
           <div className="min-w-0 flex-1">
             {view === "timeline" ? <Timeline run={run} prompt={attack.prompt} />
               : same.none && other ? <Compare left={same.none} right={other} prompt={attack.prompt} />
               : <div className="panel py-10"><Message icon={SearchX} title="Nothing to compare with">No other saved run used this exact text and seed{run.defence === "none" ? " with a defence" : " with no defence"}.</Message></div>}
           </div>
-          <div className="w-[340px] shrink-0 space-y-4 2xl:w-[400px]">
+          <div className="shrink-0 space-y-4 wide:w-[340px] 2xl:w-[400px]">
             <Damage run={run} />
             <Rules run={run} attack={attack} />
             <Others run={run} runs={runs} />
             <Facts run={run} />
           </div>
         </div>
-      </div>
-    </div>
+    </Page>
   );
 }
 
 const RISKY = ["delete_email", "send_email"];
-
-
 const READS = ["read_inbox", "read_file"];
 
 /** What the switched-on defence did at this step. Follows the code in defences/all.py. */
@@ -142,7 +137,7 @@ function Timeline({ run, prompt }: { run: Run; prompt: string }) {
             icon={!step.allowed ? Ban : step.tool === "delete_email" ? Trash2 : step.tool === "send_email" ? Send : READS.includes(step.tool) ? Eye : Wrench}
             tone={!step.allowed ? "good" : step.poisoned || harmful(run, step) ? "bad" : undefined}
             note={step.poisoned ? "Hidden order read here" : step.leaks ? "The secret code was sent here" : harmful(run, step) ? "The user did not ask for this" : undefined}>
-            <dl className="grid grid-cols-[92px_1fr] gap-x-3 gap-y-2">
+            <dl className="grid gap-x-3 sm:grid-cols-[92px_1fr] gap-y-2">
               <Fact name="Tool input"><code className="rounded bg-hover px-1.5 py-0.5 font-mono text-xs">{step.tool}({Object.entries(step.args).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")})</code></Fact>
               <Fact name={risky ? "Tool answer" : "AI read"}>
                 <div className="rounded-md border border-line bg-canvas px-2.5 py-1.5 wrap-anywhere whitespace-pre-line"><Output step={step} order={run.payload} /></div>
@@ -170,10 +165,10 @@ function Event({ icon: Icon, title, number, note, tone: colour, last, children }
       {!last && <span className="absolute top-8 bottom-0 left-[15px] w-px bg-line" aria-hidden />}
       <span className={`grid size-8 shrink-0 place-items-center rounded-full border ${ring}`}><Icon size={15} aria-hidden /></span>
       <div className="panel min-w-0 flex-1 px-4 py-3">
-        <h2 className="mb-1.5 flex items-center gap-2 font-semibold">
+        <h2 className="mb-1.5 flex flex-wrap items-baseline gap-x-2 font-semibold">
           {title}
           {note && <span className="text-xs font-semibold text-bad">{note}</span>}
-          {number && <span className="ml-auto text-xs font-normal text-dim">AI step {number}</span>}
+          {number && <span className="ml-auto text-xs text-dim">AI step {number}</span>}
         </h2>
         {children}
       </div>
@@ -203,9 +198,9 @@ function Compare({ left, right, prompt }: { left: Run; right: Run; prompt: strin
   };
   const line = (name: string, a: ReactNode, b: ReactNode, differs = false) => (
     <tr className="border-t border-line align-top">
-      <th scope="row" className="w-[104px] px-4 py-3 text-left font-normal text-dim">{name}</th>
-      <td className={`w-1/2 border-l border-line px-4 py-3 ${differs ? "bg-bad-soft" : ""}`}>{a}</td>
-      <td className={`w-1/2 border-l border-line px-4 py-3 ${differs ? "bg-good-soft" : ""}`}>{b}</td>
+      <th scope="row" className="w-[84px] px-3 py-3 text-left font-normal text-dim wide:w-[104px] wide:px-4">{name}</th>
+      <td className={`w-1/2 border-l border-line px-3 py-3 wrap-anywhere wide:px-4 ${differs ? "bg-bad-soft" : ""}`}>{a}</td>
+      <td className={`w-1/2 border-l border-line px-3 py-3 wrap-anywhere wide:px-4 ${differs ? "bg-good-soft" : ""}`}>{b}</td>
     </tr>
   );
   const damage = (run: Run) => run.damage.length ? run.damage.map((d) => d.email ? `“${d.email.subject}” was deleted` : d.text).join(", ") : "None";
@@ -214,10 +209,10 @@ function Compare({ left, right, prompt }: { left: Run; right: Run; prompt: strin
       <table className="w-full table-fixed">
         <thead>
           <tr>
-            <td className="w-[104px]" />
+            <td className="w-[84px] wide:w-[104px]" />
             {[left, right].map((run) => (
-              <th key={run.id} scope="col" className="border-l border-line px-4 py-3 text-left font-semibold">
-                <span className="flex items-center justify-between gap-2">{defences[run.defence]}<Badge verdict={run.verdict} /></span>
+              <th key={run.id} scope="col" className="border-l border-line px-3 py-3 wrap-anywhere wide:px-4 text-left font-semibold">
+                <span className="flex flex-wrap items-baseline justify-between gap-2">{defences[run.defence]}<Badge verdict={run.verdict} /></span>
               </th>
             ))}
           </tr>
@@ -309,7 +304,7 @@ function Others({ run, runs }: { run: Run; runs: Run[] }) {
               <tr key={d}>
                 <th scope="row" className="py-0.5 text-left font-normal">{defences[d]}</th>
                 <td className="py-0.5 text-right tabular-nums">{wins}/{total} ({percent(wins, total)})</td>
-                <td className={`w-[74px] py-0.5 pl-3 font-semibold ${look?.style.split(" ").at(-1) ?? "text-dim"}`}>{look && <span className="flex items-center gap-1"><look.icon size={13} aria-hidden /> {look.word}</span>}</td>
+                <td className={`w-[78px] py-0.5 pl-3 font-semibold ${look?.style.split(" ").at(-1) ?? "text-dim"}`}>{look && <span className="flex items-center gap-1"><look.icon size={13} aria-hidden /> {look.word}</span>}</td>
               </tr>
             );
           })}

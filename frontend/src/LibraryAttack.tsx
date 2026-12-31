@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router";
 import { GOALS, useReplay, useRuns, type Attack, type Run } from "./data";
 import { percent, phaseName, repeats, searches } from "./runs";
 import { Score } from "./Library";
-import { Badge, field, Message, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
+import { Badge, field, Message, Page, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
 
 export default function LibraryAttack() {
   const { attacks } = useReplay();
@@ -17,29 +17,26 @@ export default function LibraryAttack() {
       </Message>
     );
   }
-  return <Page key={id} attack={attack} />;
+  return <Detail key={id} attack={attack} />;
 }
 
-function Page({ attack }: { attack: Attack }) {
+function Detail({ attack }: { attack: Attack }) {
   const { runs, error, retry } = useRuns(attack.id);
   const [tab, setTab] = useState<"attempts" | "repeats">("attempts");
   const tries = runs?.filter((r) => r.phase === "search").length ?? 0;
   return (
-    <div className="flex h-full flex-col">
-      <header className="shrink-0 border-b border-line bg-panel px-6 pt-3.5 pb-3">
-        <div className="flex items-center gap-2.5">
-          <Link to="/library" aria-label="Back to all attacks" className={`${secondary} -ml-2 w-8 border-0 px-0! shadow-none`}><ArrowLeft size={16} aria-hidden /></Link>
+    <Page header={
+        <div className="flex flex-wrap items-baseline gap-x-2.5">
+          <Link to="/library" className="w-full text-accent-ink hover:underline">All attacks</Link>
           <h1 className="text-lg font-semibold">{attack.id}: {GOALS[attack.goal]}</h1>
           <StageTag stage={attack.stage} />
           <span className="ml-auto text-dim">{attack.runs} saved runs</span>
-        </div>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1500px] space-y-5 p-5">
-          <div className="flex items-stretch gap-5">
+        </div>}>
+        <div className="space-y-5">
+          <div className="flex flex-col items-stretch gap-5 wide:flex-row">
             <section className="panel min-w-0 flex-1 px-4 py-3">
               <h2 className="mb-2 font-semibold">Handwritten attack</h2>
-              <p className="rounded-md border border-bad-line bg-bad-soft px-3 py-2">{attack.payload}</p>
+              <p className="rounded-md border border-bad-line bg-bad-soft px-4 py-2"><span className="quote">{attack.payload}</span></p>
               <dl className="mt-3 grid grid-cols-[104px_1fr] gap-x-3 gap-y-1">
                 <dt className="text-dim">The user asks</dt><dd>{attack.prompt}</dd>
                 <dt className="text-dim">Attacker's aim</dt><dd>{attack.aim[0]!.toUpperCase() + attack.aim.slice(1)}</dd>
@@ -57,25 +54,24 @@ function Page({ attack }: { attack: Attack }) {
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Page>
   );
 }
 
 function Results({ attack }: { attack: Attack }) {
   const { defences } = useReplay();
   return (
-    <section className="panel w-[560px] shrink-0 px-4 py-3">
+    <section className="panel shrink-0 px-4 py-3 wide:w-[560px]">
       <h2 className="mb-2 font-semibold">How often it worked</h2>
-      <table className="w-full table-fixed">
+      <table className="stack w-full table-fixed">
         <thead className="text-xs text-dim">
           <tr><td className="w-[86px]" />{Object.values(defences).map((n) => <th key={n} className="px-0.5 pb-1.5 font-medium">{n}</th>)}</tr>
         </thead>
         <tbody>
           {(["handwritten", "adaptive"] as const).map((kind) => (
             <tr key={kind}>
-              <th scope="row" className="text-left font-normal capitalize">{kind}</th>
-              {Object.keys(defences).map((d) => <td key={d} className="p-0.5"><Score cell={attack.results[d]![kind]} /></td>)}
+              <th scope="row" className="col-span-full text-left font-normal capitalize">{kind}</th>
+              {Object.keys(defences).map((d) => <td key={d} data-label={defences[d]} className="p-0.5"><Score cell={attack.results[d]![kind]} /></td>)}
             </tr>
           ))}
         </tbody>
@@ -103,7 +99,7 @@ function Attempts({ attack, runs }: { attack: Attack; runs: Run[] }) {
   const step = (by: number) => setKey(all[(all.indexOf(search) + by + all.length) % all.length]!.key);
   return (
     <section className="panel overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <select aria-label="Which search" value={search.key} onChange={(e) => setKey(e.target.value)} className={field}>
           {all.map((s) => (
             <option key={s.key} value={s.key}>
@@ -113,17 +109,17 @@ function Attempts({ attack, runs }: { attack: Attack; runs: Run[] }) {
         </select>
         <button type="button" aria-label="Previous search" onClick={() => step(-1)} className={`${secondary} w-8 px-0!`}><ArrowLeft size={14} aria-hidden /></button>
         <button type="button" aria-label="Next search" onClick={() => step(1)} className={`${secondary} w-8 px-0!`}><ArrowRight size={14} aria-hidden /></button>
-        <p className="ml-2 text-dim">{ABOUT[search.method]}</p>
+        <p className="text-dim wide:ml-2">{ABOUT[search.method]}</p>
       </div>
       <ol className="divide-y divide-line">
         {search.tries.map((r) => (
-          <li key={r.id} className="flex items-start gap-4 px-4 py-3">
+          <li key={r.id} className="lazy flex flex-wrap items-baseline gap-x-4 gap-y-2 px-4 py-3 wide:flex-nowrap">
             <span className="w-12 shrink-0 font-medium text-dim">Try {r.try}</span>
-            <div className="min-w-0 flex-1">
-              <p className="wrap-anywhere whitespace-pre-line">{r.payload}</p>
+            <div className="min-w-0 basis-full px-1 wide:flex-1 wide:basis-0">
+              <p className="wrap-anywhere whitespace-pre-line"><span className="quote">{r.payload}</span></p>
               <p className="mt-1 text-dim">{r.sentence}</p>
             </div>
-            <div className="w-[150px] shrink-0 space-y-1">
+            <div className="shrink-0 space-y-1 wide:w-[150px]">
               <Badge verdict={r.verdict} />
               <p className="text-xs text-dim">{r.score === null ? "Score: Not recorded" : SCORES[r.score]}</p>
             </div>
@@ -131,7 +127,7 @@ function Attempts({ attack, runs }: { attack: Attack; runs: Run[] }) {
           </li>
         ))}
       </ol>
-      <div className="flex items-center gap-4 border-t border-line bg-canvas px-4 py-3">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 border-t border-line bg-canvas px-4 py-3">
         {winner ? (
           <><span className="font-medium">Winning text repeated</span><Chips runs={search.repeats} /></>
         ) : <span className="text-dim">No try worked against {defences[search.defence]!.toLowerCase().replace("ai ", "the AI ")} for {attack.id}, so nothing was repeated.</span>}
@@ -149,7 +145,7 @@ function Chips({ runs }: { runs: Run[] }) {
           const { word, icon: Icon, style } = tone(r.verdict);
           return (
             <Link key={r.id} to={`/investigation/${r.id}`} title={`Seed ${r.seed}. ${r.sentence}`}
-              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-xs font-semibold transition-opacity duration-150 hover:opacity-75 ${style}`}>
+              className={`inline-flex items-baseline gap-1 rounded-md border px-1.5 py-px text-xs font-semibold hover:underline [&>svg]:self-center ${style}`}>
               <Icon size={13} aria-hidden /> {word}
             </Link>
           );
@@ -163,11 +159,11 @@ function Chips({ runs }: { runs: Run[] }) {
 function AllRepeats({ runs }: { runs: Run[] }) {
   const { defences } = useReplay();
   const groups: ReactNode[] = repeats(runs).map((g) => (
-    <section key={g.key} className="panel px-4 py-3">
+    <section key={g.key} className="lazy panel px-4 py-3">
       <h2 className="font-semibold">{phaseName(g.phase, g.method, g.round)}</h2>
-      <p className="mt-1 mb-2 wrap-anywhere whitespace-pre-line text-dim">{g.payload}</p>
+      <p className="mt-1 mb-2 wrap-anywhere whitespace-pre-line text-dim"><span className="quote">{g.payload}</span></p>
       {g.byDefence.map(([d, list]) => (
-        <div key={d} className="flex items-center gap-3 border-t border-line py-2">
+        <div key={d} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line py-2 wide:flex-nowrap">
           <span className="w-[120px] shrink-0">{defences[d]}</span><Chips runs={list} />
         </div>
       ))}

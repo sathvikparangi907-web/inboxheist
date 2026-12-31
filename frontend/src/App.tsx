@@ -32,26 +32,26 @@ const row = "flex h-8 items-center gap-2.5 rounded-md px-2.5 font-medium";
 
 function Sidebar({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   const link = ({ isActive }: { isActive: boolean }) =>
-    `${row} transition-colors duration-150 ${isActive ? "bg-white/12 text-white" : "text-slate-300 hover:bg-white/6 hover:text-white"}`;
+    `${row} transition-colors duration-150 ${isActive ? "bg-white/12 text-white" : "text-[oklch(0.87_0.02_263)] hover:bg-white/6 hover:text-white"}`;
   return (
-    <aside className="flex w-[200px] shrink-0 flex-col bg-nav p-3 text-slate-300">
-      <div className="mb-5 flex items-center gap-2 px-1.5 pt-1 text-[15px] font-semibold text-white">
+    <aside className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 bg-nav p-3 text-[oklch(0.87_0.02_263)] wide:w-[200px] wide:flex-col wide:flex-nowrap wide:items-stretch wide:gap-0">
+      <div className="flex items-center gap-2 px-1.5 text-[15px] wide:mb-5 wide:pt-1 font-semibold text-white">
         <img src="./icon.svg" alt="" className="size-6" /> InboxHeist
       </div>
-      <nav className="space-y-0.5" aria-label="Main">
+      <nav className="order-last flex w-full flex-wrap gap-0.5 wide:order-none wide:flex-col" aria-label="Main">
         <NavLink to="/inbox" className={link}><InboxIcon size={16} aria-hidden /> Inbox</NavLink>
         <NavLink to="/investigation" className={link}><SearchCheck size={16} aria-hidden /> Investigation</NavLink>
         <NavLink to="/library" className={link}><Swords size={16} aria-hidden /> Attack library</NavLink>
         <NavLink to="/defences" className={link}><Shield size={16} aria-hidden /> Defences</NavLink>
-        <p className="px-2.5 pt-5 pb-1 text-xs text-slate-400">Not built yet</p>
+        <p className="hidden px-2.5 pt-5 pb-1 text-xs text-[oklch(0.87_0.02_263)] wide:block">Not built yet</p>
         {LATER.map(({ label, icon: Icon }) => (
-          <span key={label} aria-disabled className={`${row} text-slate-500`}><Icon size={16} aria-hidden /> {label}</span>
+          <span key={label} aria-disabled className={`${row} hidden! text-[oklch(0.72_0.03_263)] wide:flex!`}><Icon size={16} aria-hidden /> {label}</span>
         ))}
       </nav>
-      <p className="mt-auto px-2.5 pb-3 text-xs leading-[18px] text-slate-400">
+      <p className="order-last w-full px-1.5 text-xs leading-[18px] text-[oklch(0.87_0.02_263)] wide:order-none wide:mt-auto wide:w-auto wide:px-2.5 wide:pb-3">
         All emails, files and people here are fake. Nothing is sent to anyone.
       </p>
-      <button type="button" onClick={toggle} className={`${row} w-full text-slate-300 transition-colors duration-150 hover:bg-white/6 hover:text-white`}>
+      <button type="button" onClick={toggle} className={`${row} ml-auto text-[oklch(0.87_0.02_263)] wide:ml-0 wide:w-full transition-colors duration-150 hover:bg-white/6 hover:text-white`}>
         {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />} {dark ? "Light mode" : "Dark mode"}
       </button>
     </aside>
@@ -71,9 +71,9 @@ export default function App() {
   useEffect(load, []);
 
   return (
-    <div className="flex h-full min-w-[1024px]">
+    <div className="flex min-h-svh flex-col wide:h-svh wide:flex-row">
       <Sidebar dark={dark} toggle={toggle} />
-      <main className="min-w-0 flex-1">
+      <main className="min-w-0 flex-1 wide:h-full">
         {error ? (
           <Message icon={Unplug} title="The saved runs could not be loaded">
             <p className="mb-3">{error}</p>
