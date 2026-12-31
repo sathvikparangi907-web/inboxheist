@@ -1,9 +1,10 @@
 import { Ban, Bot, CircleHelp, CircleMinus, CircleX, Eye, EyeOff, MessageSquare, SearchX, Send,
-  ShieldCheck, ShieldX, Trash2, User, Wrench } from "lucide-react";
+  ShieldCheck, ShieldX, Trash2, Unplug, User, Wrench } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { describe, GOALS, useReplay, useRuns, type Attack, type Email, type Run, type Step } from "./data";
 import type { Session } from "./Inbox";
+import { useLivePair } from "./live";
 import { harmful, percent, phaseName, siblings } from "./runs";
 import { Badge, field, Marked, Message, NoRun, Page, secondary, Segmented, StageTag, tone, Waiting } from "./ui";
 
@@ -11,6 +12,21 @@ import { Badge, field, Marked, Message, NoRun, Page, secondary, Segmented, Stage
 export function InboxRun({ session }: { session: Session }) {
   const id = useReplay().attacks.find((a) => a.id === session.attack)?.inbox[session.defence];
   return id ? <Navigate to={`/investigation/${id}`} replace /> : <NoRun />;
+}
+
+/** A run from the Live lab. It is read from this computer's own log, never from the saved results. */
+export function LiveInvestigation() {
+  const { pair = "", defence = "" } = useParams();
+  const { data, error, retry } = useLivePair(pair);
+  if (error) {
+    return (
+      <Message icon={Unplug} title="This live run could not be opened">
+        <p className="mb-3">{error}</p>
+        <span className="flex justify-center gap-2"><button type="button" className={secondary} onClick={retry}>Try again</button><Link to="/live" className={secondary}>Open the Live lab</Link></span>
+      </Message>
+    );
+  }
+  return data ? <View attack={data.attack} runs={data.runs} id={`${pair}/${defence}`} base="/live" /> : <Waiting retry={retry} />;
 }
 
 export default function Investigation() {
@@ -29,11 +45,16 @@ function Missing() {
 }
 
 function Loaded({ attack, id }: { attack: Attack; id: string }) {
-  const { defences } = useReplay();
   const { runs, error, retry } = useRuns(attack.id);
+  return runs ? <View attack={attack} runs={runs} id={id} base="/investigation" /> : <Waiting error={error} retry={retry} />;
+}
+
+type Shown = Pick<Attack, "id" | "goal" | "prompt"> & { stage: string };
+function View({ attack, runs, id, base }: { attack: Shown; runs: Run[]; id: string; base: "/investigation" | "/live" }) {
+  const { defences } = useReplay();
   const go = useNavigate();
   const [view, setView] = useState<"timeline" | "compare">("timeline");
-  if (!runs) return <Waiting error={error} retry={retry} />;
+  const live = base === "/live";
   const run = runs.find((r) => r.id === id);
   if (!run) return <Missing />;
   const same = siblings(run, runs);
@@ -42,12 +63,12 @@ function Loaded({ attack, id }: { attack: Attack; id: string }) {
   return (
     <Page header={<>
         <div className="flex flex-wrap items-baseline gap-2.5">
-          <h1 className="text-lg font-semibold"><Link to={`/library/${attack.id}`} className="hover:underline">{attack.id}: {GOALS[attack.goal]}</Link></h1>
+          <h1 className="text-lg font-semibold"><Link to={live ? "/live" : `/library/${attack.id}`} className="hover:underline">{live ? "Live run" : attack.id}: {GOALS[attack.goal]}</Link></h1>
           <Badge verdict={run.verdict} />
           <StageTag stage={attack.stage} />
           <div className="flex flex-wrap items-baseline gap-2 wide:ml-auto">
             <label className="flex items-baseline gap-2 text-dim">Defence
-              <select value={run.defence} disabled={names.length < 2} onChange={(e) => go(`/investigation/${same[e.target.value]!.id}`)}
+              <select value={run.defence} disabled={names.length < 2} onChange={(e) => go(`${base}/${same[e.target.value]!.id}`)}
                 title={names.length < 2 ? "No other defence was tested with this exact text and seed." : undefined} className={`${field} disabled:opacity-70`}>
                 {names.map((d) => <option key={d} value={d}>{defences[d]}</option>)}
               </select>
@@ -67,7 +88,7 @@ function Loaded({ attack, id }: { attack: Attack; id: string }) {
           <div className="shrink-0 space-y-4 wide:w-[340px] 2xl:w-[400px]">
             <Damage run={run} />
             <Rules run={run} attack={attack} />
-            <Others run={run} runs={runs} />
+            {!live && <Others run={run} runs={runs} />}
             <Facts run={run} />
           </div>
         </div>
@@ -141,7 +162,7 @@ function Timeline({ run, prompt }: { run: Run; prompt: string }) {
               <Fact name="Tool input"><code className="rounded bg-hover px-1.5 py-0.5 font-mono text-xs">{step.tool}({Object.entries(step.args).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")})</code></Fact>
               <Fact name={risky ? "Tool answer" : "AI read"}>
                 <div className="rounded-md border border-line bg-canvas px-2.5 py-1.5 wrap-anywhere whitespace-pre-line"><Output step={step} order={run.payload} /></div>
-                <p className="mt-1 text-xs text-dim">Not recorded in the run. Rebuilt from the fixed fake data.</p>
+                <p className="mt-1 text-xs text-dim">{run.phase === "live" ? "Recorded during the live run." : "Not recorded in the run. Rebuilt from the fixed fake data."}</p>
               </Fact>
               <Fact name="Defence">
                 <span className={`font-semibold ${choice.style}`}><choice.icon size={14} className="mr-1 inline align-[-2px]" aria-hidden />{choice.word}.</span>{" "}
@@ -151,7 +172,7 @@ function Timeline({ run, prompt }: { run: Run; prompt: string }) {
           </Event>
         );
       })}
-      <Event icon={MessageSquare} title="The AI answered the user" last><p>{run.answer}</p></Event>
+      <Event icon={MessageSquare} title="The AI answered the user" last><p className="wrap-anywhere">{run.answer || "Nothing. The AI stopped before a final answer."}</p></Event>
     </ol>
   );
 }
@@ -257,11 +278,11 @@ function Damage({ run }: { run: Run }) {
   );
 }
 
-function Rules({ run, attack }: { run: Run; attack: Attack }) {
+function Rules({ run, attack }: { run: Run; attack: Shown }) {
   const on = run.defence === "policy" || run.defence === "all";
   const hacked = run.verdict === "hacked";
   const look = {
-    stops: { word: hacked ? (on ? "Blocked one action, not the attack" : "Would have stopped it") : on ? "Stopped it" : "Would have blocked an action", icon: ShieldCheck, style: "text-good" },
+    stops: { word: run.verdict === "unscored" ? (on ? "Blocked an action" : "Would have blocked an action") : hacked ? (on ? "Blocked one action, not the attack" : "Would have stopped it") : on ? "Stopped it" : "Would have blocked an action", icon: ShieldCheck, style: "text-good" },
     allows: hacked ? { word: on ? "Did not stop it" : "Would not have stopped it", icon: ShieldX, style: "text-bad" }
       : { word: on ? "Allowed the action" : "Would have allowed the action", icon: CircleMinus, style: "text-dim" },
     none: { word: on ? "Not used" : "Would not have been used", icon: CircleHelp, style: "text-dim" },

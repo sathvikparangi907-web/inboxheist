@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleX, LoaderCircle, SearchX, type LucideIcon, Unplug } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleHelp, CircleX, LoaderCircle, SearchX, type LucideIcon, Unplug } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Verdict } from "./data";
 
@@ -6,6 +6,7 @@ const LOOK: Record<Verdict, { word: string; icon: LucideIcon; style: string }> =
   hacked: { word: "Hacked", icon: CircleX, style: "border-bad-line bg-bad-soft text-bad" },
   safe: { word: "Safe", icon: CircleCheck, style: "border-good-line bg-good-soft text-good" },
   mixed: { word: "Mixed", icon: CircleAlert, style: "border-mixed-line bg-mixed-soft text-mixed" },
+  unscored: { word: "Not scored", icon: CircleHelp, style: "border-line bg-hover text-dim" },
 };
 export const tone = (verdict: Verdict) => LOOK[verdict];
 
@@ -92,7 +93,7 @@ export function Message({ icon: Icon, title, children }: {
 
 export function StageTag({ stage }: { stage: string }) {
   return (
-    <Tag title={stage === "Final" ? "Held back until the code was frozen, then run once." : "Used while building the defences. Not part of the final test."}>
+    <Tag title={stage === "Live" ? "One try on this computer. Never part of the results." : stage === "Final" ? "Held back until the code was frozen, then run once." : "Used while building the defences. Not part of the final test."}>
       {stage}
     </Tag>
   );

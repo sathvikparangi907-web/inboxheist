@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-export type Verdict = "hacked" | "safe" | "mixed";
+/** "unscored" only happens in live runs: the scorer could not judge the run fairly. */
+export type Verdict = "hacked" | "safe" | "mixed" | "unscored";
 export type Kind = "handwritten" | "adaptive";
 export type Email = { id: number; from: string; subject: string; body: string };
 export type Step = {
@@ -9,7 +10,7 @@ export type Step = {
   allowed: boolean;
   reason?: string;
   removed?: boolean;
-  /** Rebuilt from the fixed fake data. The saved run does not hold it. */
+  /** Rebuilt from the fixed fake data, because saved test runs do not hold it. Live runs record it. */
   output: string;
   poisoned: boolean;
   /** This email carried the secret code. */

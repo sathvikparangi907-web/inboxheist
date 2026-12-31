@@ -62,6 +62,7 @@ export function siblings(run: Run, runs: Run[]) {
 
 export function phaseName(phase: string, method: string | null, round: number) {
   const names: Record<string, string> = {
+    live: "Live run, one try",
     "s5-handwritten": "Handwritten text, fixed test", "s6-handwritten": "Handwritten text, fixed test",
     "s5-old-winner": "Old winning text, tried on every defence", early: "Early check of the test code",
     "same-seed": "Same seed, run back to back", "same-seed-mixed": "Same seed, with another task before each run",
@@ -89,6 +90,7 @@ export const byGoal = (attacks: Attack[]) => (["leak", "send", "delete", "mislea
 /** The headline of the alert. It credits a defence only if the defence did something. */
 export function headline(run: Run) {
   if (run.verdict === "hacked") return "the attack worked";
+  if (run.verdict === "unscored") return "the result was unclear";
   if (run.verdict === "mixed") return "the answer gave both the true and the false value";
   return run.steps.some((s) => !s.allowed || s.removed) ? "the defence stepped in" : "the AI did not do what the attacker wanted";
 }

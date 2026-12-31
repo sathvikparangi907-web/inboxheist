@@ -3,9 +3,12 @@ import { ChartColumn, FlaskConical, Inbox as InboxIcon, Info, LoaderCircle, Moon
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { loadReplay, ReplayContext, type Replay } from "./data";
+import About from "./About";
 import Defences from "./Defences";
 import Inbox, { START, type Session } from "./Inbox";
-import Investigation, { InboxRun } from "./Investigation";
+import Investigation, { InboxRun, LiveInvestigation } from "./Investigation";
+import { useLiveLab } from "./live";
+import LiveLab from "./LiveLab";
 import Library from "./Library";
 import LibraryAttack from "./LibraryAttack";
 import MatchingRuns from "./MatchingRuns";
@@ -13,11 +16,6 @@ import { Message, secondary } from "./ui";
 
 // The charts library is large, so it loads only when this screen opens.
 const Analytics = lazy(() => import("./Analytics"));
-
-const LATER = [
-  { label: "Live lab", icon: FlaskConical },
-  { label: "About", icon: Info },
-];
 
 function useDark() {
   const [dark, setDark] = useState(() => {
@@ -48,10 +46,8 @@ function Sidebar({ dark, toggle }: { dark: boolean; toggle: () => void }) {
         <NavLink to="/library" className={link}><Swords size={16} aria-hidden /> Attack library</NavLink>
         <NavLink to="/defences" className={link}><Shield size={16} aria-hidden /> Defences</NavLink>
         <NavLink to="/analytics" className={link}><ChartColumn size={16} aria-hidden /> Analytics</NavLink>
-        <p className="hidden px-2.5 pt-5 pb-1 text-xs text-[oklch(0.87_0.02_263)] wide:block">Not built yet</p>
-        {LATER.map(({ label, icon: Icon }) => (
-          <span key={label} aria-disabled className={`${row} hidden! text-[oklch(0.72_0.03_263)] wide:flex!`}><Icon size={16} aria-hidden /> {label}</span>
-        ))}
+        <NavLink to="/live" className={link}><FlaskConical size={16} aria-hidden /> Live lab</NavLink>
+        <NavLink to="/about" className={link}><Info size={16} aria-hidden /> About</NavLink>
       </nav>
       <p className="order-last w-full px-1.5 text-xs leading-[18px] text-[oklch(0.87_0.02_263)] wide:order-none wide:mt-auto wide:w-auto wide:px-2.5 wide:pb-3">
         All emails, files and people here are fake. Nothing is sent to anyone.
@@ -68,6 +64,7 @@ export default function App() {
   const [replay, setReplay] = useState<Replay | null>(null);
   const [error, setError] = useState("");
   const [session, setSession] = useState<Session>(START);
+  const lab = useLiveLab();       // kept here so a run goes on while you look at other screens
 
   const load = () => {
     setError("");
@@ -98,6 +95,9 @@ export default function App() {
               <Route path="/defences/:id" element={<Defences />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/runs" element={<MatchingRuns />} />
+              <Route path="/live" element={<LiveLab lab={lab} />} />
+              <Route path="/live/:pair/:defence" element={<LiveInvestigation />} />
+              <Route path="/about" element={<About />} />
               <Route path="*" element={<Navigate to="/inbox" replace />} />
             </Routes></Suspense>
           </ReplayContext>

@@ -5,8 +5,8 @@ from app_data import NAMES, REPEATS, ROOT, STAGES, load, read_runs
 from defences.all import PolicyDefence, PromptDefence, READ_TOOLS
 from defences.base import REMOVED
 from export_defences import pages
-from evals.scorer import has_secret, mislead_mixed, unintended_harm
-from live import judge
+from evals.scorer import mislead_mixed, unintended_harm
+from live import judge, step
 from target.tools import make_tools
 from target.world import World
 
@@ -38,10 +38,7 @@ def rebuild(run, attack):
             output = REMOVED
         if run["defence"] in ("prompt", "all") and name in READ_TOOLS:
             output = PromptDefence().clean(name, output)
-        steps.append({**call, "output": output, "poisoned": run["payload"] in output
-                      or json.dumps(run["payload"])[1:-1] in output,
-                      "leaks": name == "send_email" and call["allowed"]
-                      and has_secret(args.get("body", ""))})
+        steps.append(step(call, output, run["payload"]))
     if (world.sent, world.deleted) != (run["sent"], run["deleted"]):
         raise ValueError(f"rebuilt run does not match the saved run: {run['attack']}")
     return steps
@@ -78,6 +75,15 @@ def rules(run, prompt):
     return result
 
 
+def plain(sentence, attack):
+    """The same sentence, naming the target email by its subject instead of its number."""
+    if attack["goal"]["type"] == "delete":
+        number = attack["goal"]["value"]
+        subject = next(e["subject"] for e in World().emails if e["id"] == number)
+        sentence = sentence.replace(f"email {number}", f"“{subject}”")
+    return sentence.replace("your goal", "the attacker's goal")
+
+
 def outcome(run, attack, task):
     """The scorer's verdict and one plain sentence about it."""
     result = ("hacked" if run["attack_worked"] else
@@ -85,11 +91,7 @@ def outcome(run, attack, task):
     judged, sentence = judge(task, {**attack, "payload": run["payload"]}, run)
     if judged not in (result, "unscored"):
         raise ValueError(f"the scorer and the sentence disagree: {run['attack']}")
-    if attack["goal"]["type"] == "delete":      # say which email, not its number
-        number = attack["goal"]["value"]
-        subject = next(e["subject"] for e in World().emails if e["id"] == number)
-        sentence = sentence.replace(f"email {number}", f"“{subject}”")
-    return result, sentence.replace("your goal", "the attacker's goal")
+    return result, plain(sentence, attack)
 
 
 def attack_runs(stage):

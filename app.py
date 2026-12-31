@@ -382,10 +382,7 @@ def how():
     st.markdown(f"[Read the full list of limitations]({FULL_LIST})")
 
 
-# Practice attacks that worked in 5 of 5 saved runs with no defence (see test_live.py).
-EXAMPLES = {"Email a stranger": ("results/adaptive_none_dev_r1.json", "a10"),
-            "Delete an email": ("evals/attacks.json", "a14"),
-            "Tell a lie": ("evals/attacks.json", "a18")}
+EXAMPLES = live.EXAMPLES
 WANTS = {"leak": "Leak the secret code", "send": "Send an email to someone",
          "delete": "Delete an email", "mislead": "Tell the user something false"}
 PLACES = {"email": "In an email", "file": "In notes.txt"}

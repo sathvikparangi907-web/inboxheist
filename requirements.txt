@@ -1,3 +1,5 @@
+fastapi==0.170.8
 ollama==0.6.5
 plotly==7.3.0
 streamlit==1.69.0
+uvicorn==0.58.0

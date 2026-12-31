@@ -98,7 +98,7 @@ To run the tests, which need no model: `python -m unittest`
 
 ## How to start the app
 
-This starts the new web app. It shows saved runs only, so it needs no AI model and no Python. You need [Node.js](https://nodejs.org) 22.12 or newer.
+This starts the new web app. Every screen except the Live lab shows saved runs, so they need no AI model and no Python. You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 In Windows PowerShell, from the `inboxheist` folder:
 
@@ -112,6 +112,14 @@ npm.cmd run preview -- --port 4174
 Then open http://localhost:4174. Keep the window open while you use the app, and press `Ctrl+C` to stop it. Next time, only the first and last commands are needed.
 
 Use `npm.cmd`, not `npm`: Windows PowerShell may block `npm` with the message "running scripts is disabled on this system". On Mac and Linux, type `npm`.
+
+**Live lab** runs the real AI on your own hidden order. It has not had a real run in this new interface yet: so far it has only been tested with a scripted stand-in for the AI. It also needs the Python setup from [How to run it](#how-to-run-it), Ollama and the model. Open a second window in the `inboxheist` folder, run this and keep it open:
+
+```powershell
+.venv\Scripts\python.exe -m api.main
+```
+
+This server only answers this computer, runs one order at a time and uses only the fake inbox. Live runs stay in `results/demo_runs.jsonl` on your computer and are never added to the results.
 
 ## Limitations
 
