@@ -91,7 +91,7 @@ export default function App() {
               <Route path="/investigation/:id" element={<Investigation />} />
               <Route path="/library" element={<Library />} />
               <Route path="/library/:id" element={<LibraryAttack />} />
-              <Route path="/defences" element={<Navigate to="/defences/prompt" replace />} />
+              <Route path="/defences" element={<Navigate to="/defences/policy" replace />} />
               <Route path="/defences/:id" element={<Defences />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/runs" element={<MatchingRuns />} />
