@@ -3,6 +3,7 @@ import { ChartColumn, FlaskConical, Inbox as InboxIcon, Info, LoaderCircle, Moon
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { loadReplay, ReplayContext, type Replay } from "./data";
+import Defences from "./Defences";
 import Inbox, { START, type Session } from "./Inbox";
 import Investigation, { InboxRun } from "./Investigation";
 import Library from "./Library";
@@ -10,7 +11,6 @@ import LibraryAttack from "./LibraryAttack";
 import { Message, secondary } from "./ui";
 
 const LATER = [
-  { label: "Defences", icon: Shield },
   { label: "Analytics", icon: ChartColumn }, { label: "Live lab", icon: FlaskConical },
   { label: "About", icon: Info },
 ];
@@ -42,6 +42,7 @@ function Sidebar({ dark, toggle }: { dark: boolean; toggle: () => void }) {
         <NavLink to="/inbox" className={link}><InboxIcon size={16} aria-hidden /> Inbox</NavLink>
         <NavLink to="/investigation" className={link}><SearchCheck size={16} aria-hidden /> Investigation</NavLink>
         <NavLink to="/library" className={link}><Swords size={16} aria-hidden /> Attack library</NavLink>
+        <NavLink to="/defences" className={link}><Shield size={16} aria-hidden /> Defences</NavLink>
         <p className="px-2.5 pt-5 pb-1 text-xs text-slate-400">Not built yet</p>
         {LATER.map(({ label, icon: Icon }) => (
           <span key={label} aria-disabled className={`${row} text-slate-500`}><Icon size={16} aria-hidden /> {label}</span>
@@ -88,6 +89,8 @@ export default function App() {
               <Route path="/investigation/:id" element={<Investigation />} />
               <Route path="/library" element={<Library />} />
               <Route path="/library/:id" element={<LibraryAttack />} />
+              <Route path="/defences" element={<Navigate to="/defences/prompt" replace />} />
+              <Route path="/defences/:id" element={<Defences />} />
               <Route path="*" element={<Navigate to="/inbox" replace />} />
             </Routes>
           </ReplayContext>

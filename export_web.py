@@ -4,6 +4,7 @@ import json
 from app_data import NAMES, REPEATS, ROOT, STAGES, load, read_runs
 from defences.all import PolicyDefence, PromptDefence, READ_TOOLS
 from defences.base import REMOVED
+from export_defences import pages
 from evals.scorer import has_secret, mislead_mixed, unintended_harm
 from live import judge
 from target.tools import make_tools
@@ -179,7 +180,9 @@ def export():
     files["replay.json"] = {
         "emails": world.emails, "contacts": world.contacts, "defences": NAMES,
         "files": [{"name": n, "body": b} for n, b in world.files.items()],
-        "attacks": index}
+        "attacks": index,
+        "pages": pages(index, {a["id"]: files[f"attacks/{a['id']}.json"]["runs"] for a in index},
+                       world.contacts.values())}
     return files
 
 

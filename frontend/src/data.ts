@@ -32,9 +32,24 @@ export type Attack = {
   /** Defence -> the saved run the Inbox plays. A missing defence means no saved run. */
   inbox: Record<string, string>;
 };
+export type Score = [wins: number, total: number];
+export type StageFacts = {
+  scores: Record<string, { adaptive: Score; handwritten: Score; normal: Score }>;
+  verdict: string;
+  compared: { attack: string; outcome: "stopped" | "worked" | "worse" | "never"; acted: Score; run: string }[];
+  steppedIn: { runs: number; total: number; hacked: number; taskDone: number; rows: { attack: string; runs: number; total: number; run: string }[] };
+  beat: { attack: string; handwritten: Cell; adaptive: Cell; run: string; sentence: string }[];
+  cost: { seconds: Record<string, number>; touched: number; failed: { task: string; prompt: string; none: number; mine: number; total: number }[] };
+};
+export type DefencePage = {
+  short: string; how: [part: string, text: string][];
+  code: { file: string; from: number; to: number; text: string };
+  stages: Record<"Development" | "Final", StageFacts>;
+  weaknesses: { text: string; run: string | null }[];
+};
 export type Replay = {
   emails: Email[]; files: { name: string; body: string }[]; contacts: Record<string, string>;
-  defences: Record<string, string>; attacks: Attack[];
+  defences: Record<string, string>; attacks: Attack[]; pages: Record<string, DefencePage>;
 };
 
 async function getJson(path: string) {
