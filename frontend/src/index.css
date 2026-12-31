@@ -63,6 +63,8 @@
 }
 
 @layer base {
+  /* Thin scrollbars from the same colours as the page, so they match light and dark mode. */
+  * { scrollbar-width: thin; scrollbar-color: var(--quiet) transparent; }
   body { @apply bg-canvas text-ink font-sans text-[13px] leading-5 antialiased; font-weight: 450; }
   button, select { font: inherit; }
   button:not(:disabled), select, summary { cursor: pointer; }
