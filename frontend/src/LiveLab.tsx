@@ -37,7 +37,7 @@ export function LiveLabOnline() {
         <h2 className="flex items-center gap-2 font-semibold"><FlaskConical size={16} className="text-dim" aria-hidden /> Live lab runs on your own computer</h2>
         <p className="mt-2">There you write a hidden order and a real AI reads it, with and without a defence. The AI needs your own computer, so this website only shows saved runs.</p>
         <div className="mt-3 flex flex-wrap items-baseline gap-2">
-          <a href="https://github.com/sathvikparangi907-web/inboxheist#how-to-start-the-app" target="_blank" rel="noreferrer" className={primary}>See the setup steps</a>
+          <a href="https://github.com/sathvikparangi907-web/inboxheist#how-to-run-it" target="_blank" rel="noreferrer" className={primary}>See the setup steps</a>
           <Link to="/inbox" className={secondary}>Watch a saved replay in the Inbox</Link>
         </div>
       </section>

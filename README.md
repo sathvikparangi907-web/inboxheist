@@ -77,57 +77,53 @@ Every result uses the model `qwen3:4b-instruct`, running on one laptop with [Oll
 
 ## How to run it
 
-You need Python. The project was built and tested with Python 3.14. On Windows, type `py` if `python` is not found.
+To only look at saved runs, use the [live demo](https://sathvikparangi907-web.github.io/inboxheist/). To run the app on your own computer, you need [Node.js](https://nodejs.org) 22.12 or newer. Every screen except the Live lab shows saved runs, so they need no AI model and no Python.
 
-```
-git clone https://github.com/sathvikparangi907-web/inboxheist
-cd inboxheist
-python -m venv .venv
-```
-
-Turn on the environment with `.venv\Scripts\activate` on Windows, or `source .venv/bin/activate` on Mac and Linux. Then:
-
-```
-pip install -r requirements.txt
-streamlit run app.py --server.address localhost
-```
-
-**Replay** works straight away and needs no AI model. The pages "The heist", "Results" and "How it works" only show saved runs.
-
-**Live** runs the real AI on your computer. Install Ollama, download the model (2.5 GB), then open the page "Try it live":
-
-```
-ollama pull qwen3:4b-instruct
-```
-
-Write your own hidden order and see what the AI does. One live try is not a success rate, and live tries are never added to the results.
-
-To run the tests, which need no model: `python -m unittest`
-
-## How to start the app
-
-To only look at saved runs, use the [live demo](https://sathvikparangi907-web.github.io/inboxheist/). To run the app on your own computer, follow these steps. Every screen except the Live lab shows saved runs, so they need no AI model and no Python. You need [Node.js](https://nodejs.org) 22.12 or newer.
-
-In Windows PowerShell, from the `inboxheist` folder:
+In Windows PowerShell:
 
 ```powershell
-cd frontend
+git clone https://github.com/sathvikparangi907-web/inboxheist
+cd inboxheist\frontend
 npm.cmd ci
 npm.cmd run build
 npm.cmd run preview -- --port 4174
 ```
 
-Then open http://localhost:4174. Keep the window open while you use the app, and press `Ctrl+C` to stop it. Next time, only the first and last commands are needed.
+Then open http://localhost:4174. Keep the window open while you use the app, and press `Ctrl+C` to stop it. Next time, only the second and last commands are needed.
 
-Use `npm.cmd`, not `npm`: Windows PowerShell may block `npm` with the message "running scripts is disabled on this system". On Mac and Linux, type `npm`.
+Use `npm.cmd`, not `npm`: Windows PowerShell may block `npm` with the message "running scripts is disabled on this system". On Mac and Linux, type `npm` and use `/` in folder names.
 
-**Live lab** runs the real AI on your own hidden order. It has not had a real run in this new interface yet: so far it has only been tested with a scripted stand-in for the AI. It also needs the Python setup from [How to run it](#how-to-run-it), Ollama and the model. Open a second window in the `inboxheist` folder, run this and keep it open:
+### Live lab
+
+Live lab runs the real AI on your own hidden order, with and without a defence. **It has not had a real run in this new interface yet:** so far it has only been tested with a scripted stand-in for the AI.
+
+It also needs Python and [Ollama](https://ollama.com). The project was built and tested with Python 3.14. On Windows, type `py` if `python` is not found. Open a second window in the `inboxheist` folder and run these once. The model is a 2.5 GB download:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+ollama pull qwen3:4b-instruct
+```
+
+Then start the Live lab server and keep the window open:
 
 ```powershell
 .venv\Scripts\python.exe -m api.main
 ```
 
-This server only answers this computer, runs one order at a time and uses only the fake inbox. Live runs stay in `results/demo_runs.jsonl` on your computer and are never added to the results.
+On Mac and Linux, use `.venv/bin/python` instead of `.venv\Scripts\python.exe`.
+
+This server only answers this computer, runs one order at a time and uses only the fake inbox. One live try is not a success rate. Live runs stay in `results/demo_runs.jsonl` on your computer and are never added to the results.
+
+### Tests
+
+These need no AI model. From the `inboxheist` folder, after the Python setup above:
+
+```powershell
+.venv\Scripts\python.exe -m unittest
+cd frontend
+npm.cmd test
+```
 
 ## Limitations
 
@@ -142,3 +138,13 @@ The full list is in [LIMITATIONS.md](LIMITATIONS.md).
 ## Safety note
 
 Everything here is fake: the emails, files, contacts and the secret code. The AI has no access to a real inbox and cannot send real email. The attacks are here to help people understand and test defences. Do not use them on systems you do not own or have permission to test.
+
+## Earlier version
+
+The first version of the app was made with Streamlit. It still works and uses the same saved runs. After the Python setup in [Live lab](#live-lab), run this from the `inboxheist` folder:
+
+```powershell
+.venv\Scripts\python.exe -m streamlit run app.py --server.address localhost
+```
+
+Its pages "The heist", "Results" and "How it works" need no AI model. "Try it live" needs Ollama and the model.
