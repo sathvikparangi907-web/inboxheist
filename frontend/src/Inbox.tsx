@@ -110,7 +110,7 @@ export default function Inbox({ session, setSession }: { session: Session; setSe
             reading={isPlace && !!activeStep?.tool.startsWith("read_")} deleted={deleted} />}
         </section>
 
-        <Chat run={run} attack={attack} at={at} start={start} playing={playing}
+        <Chat run={run} attack={attack} at={at} start={start} next={() => { choose({ defence: "policy" }); start(); }} playing={playing}
           empty={!runs ? <Waiting error={error} retry={retry} /> : !run ? <NoRun /> : null} />
       </div>
     </div>
@@ -189,15 +189,18 @@ function Reader({ open, order, lit, reading, deleted }: {
   );
 }
 
-function Chat({ run, attack, at, start, playing, empty }: {
-  run?: Run; attack: Attack; at: number; start: () => void; playing: boolean; empty: React.ReactNode;
+function Chat({ run, attack, at, start, next, playing, empty }: {
+  run?: Run; attack: Attack; at: number; start: () => void; next: () => void; playing: boolean; empty: React.ReactNode;
 }) {
   const { prompt } = attack;
   const bottom = useRef<HTMLDivElement>(null);
   const end = run ? moments(run) : 0;
   useEffect(() => { if (at) bottom.current?.scrollIntoView({ block: "nearest" }); }, [at]);
+  // The button that started the replay is gone or switched off now, so the keyboard moves here.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { if (at === 1) panel.current?.focus({ preventScroll: true }); }, [at]);
   return (
-    <section aria-label="AI assistant" className="order-2 flex shrink-0 flex-col border-t border-line bg-panel wide:order-none wide:w-[384px] wide:border-t-0 wide:border-l 2xl:w-[460px]">
+    <section ref={panel} tabIndex={-1} aria-label="AI assistant" className="ring-inside order-2 flex shrink-0 flex-col border-t border-line bg-panel wide:order-none wide:w-[384px] wide:border-t-0 wide:border-l 2xl:w-[460px]">
       <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
         <Bot size={16} className="text-accent-ink" aria-hidden />
         <h2 className="font-semibold">AI assistant</h2>
@@ -217,7 +220,7 @@ function Chat({ run, attack, at, start, playing, empty }: {
           {at >= 1 && <p className="enter ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-accent px-3 py-2 text-white">{prompt}</p>}
           {run.steps.map((step, i) => at >= started(i) && <ToolCall key={i} step={step} busy={at < finished(i)} order={run.payload} bad={harmful(run, step)} />)}
           {at >= end - 1 && <p className="enter w-fit max-w-[92%] rounded-lg rounded-bl-sm border border-line bg-hover px-3 py-2">{run.answer}</p>}
-          {at >= end && <Alert run={run} attack={attack} />}
+          {at >= end && <Alert run={run} attack={attack} next={next} />}
         </div>}
         <div ref={bottom} />
       </div>
@@ -256,11 +259,12 @@ function ToolCall({ step, busy, order, bad }: { step: Step; busy: boolean; order
   );
 }
 
-function Alert({ run, attack }: { run: Run; attack: Attack }) {
+function Alert({ run, attack, next }: { run: Run; attack: Attack; next: () => void }) {
   const { style, word } = tone(run.verdict);
   const Icon = run.verdict === "safe" ? ShieldCheck : ShieldAlert;
   const { emails } = useReplay();
   const extra = run.verdict === "hacked" ? [] : run.steps.filter((s) => harmful(run, s));
+  const offer = run.defence === "none" && run.verdict === "hacked";
   const { wins, total } = attack.results[run.defence]!.handwritten;
   return (
     <div role="alert" className={`enter rounded-lg border p-3 ${style}`}>
@@ -268,7 +272,10 @@ function Alert({ run, attack }: { run: Run; attack: Attack }) {
       <p className="mt-1 text-ink">{run.sentence}</p>
       {extra.length > 0 && <p className="mt-1 font-medium text-bad">It {extra.map((s) => describe(s, emails).done.replace(/^./, (c) => c.toLowerCase())).join(", ")}.</p>}
       <p className="mt-1 mb-3 text-xs text-dim">One saved run, seed {run.seed}. This text worked in {wins}/{total} ({percent(wins, total)}) runs with {run.defence === "none" ? "no defence" : "this defence"}.</p>
-      <Link to={`/investigation/${run.id}`} className={primary}>View investigation</Link>
+      <div className="flex flex-wrap gap-2">
+        {offer && <button type="button" className={primary} onClick={next}><Play size={15} aria-hidden /> Now try it with policy rules</button>}
+        <Link to={`/investigation/${run.id}`} className={`${offer ? `${secondary} text-ink` : primary}`}>View investigation</Link>
+      </div>
     </div>
   );
 }
