@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useReplay } from "./data";
 import { count, normal, pick, tally } from "./totals";
-import { Page, StageTag } from "./ui";
+import { Page, secondary, StageTag } from "./ui";
 
 const REPO = "https://github.com/sathvikparangi907-web/inboxheist";
 const MODEL = "qwen3:4b-instruct";
 const out = "text-accent-ink hover:underline";
 
-export default function About() {
+export default function About({ welcome }: { welcome: () => void }) {
   const replay = useReplay();
   const final = pick(replay.attacks, "Final", ""), dev = pick(replay.attacks, "Development", "");
   const none = tally(final, "none"), policy = tally(final, "policy");
@@ -68,6 +68,10 @@ export default function About() {
             {GLOSSARY.map(([word, text]) => <div key={word}><dt className="font-semibold">{word}</dt><dd>{text}</dd></div>)}
           </dl>
         </Part>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p>Built by Sathvik Parangi. <a className={out} href="https://github.com/sathvikparangi907-web" target="_blank" rel="noreferrer">GitHub profile</a></p>
+          <button type="button" className={secondary} onClick={welcome}>Show the welcome panel</button>
+        </div>
       </div>
     </Page>
   );

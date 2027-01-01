@@ -70,6 +70,7 @@
   button:not(:disabled), select, summary { cursor: pointer; }
   code, pre { font-variant-numeric: slashed-zero; }
   :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  aside :focus-visible { outline-color: oklch(0.87 0.02 263); }   /* The sidebar is always dark. */
 }
 
 .panel { @apply rounded-lg border border-line bg-panel; box-shadow: 0 1px 2px var(--shade); }
